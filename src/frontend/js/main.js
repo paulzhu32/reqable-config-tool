@@ -28,7 +28,8 @@ const networkConditionList = document.getElementById("network-condition-list");
 const btnAddNetworkCondition = document.getElementById(
   "btn-add-network-condition",
 );
-
+const btnAddCaptureFilter = document.getElementById("btn-add-capture-filter");
+const captureFilterList = document.getElementById("capture-filter-list");
 /* 右上角按钮 */
 const btnRefreshConfig = document.getElementById("btn-refresh-config");
 const btnRestartReqable = document.getElementById("btn-restart-reqable");
@@ -455,6 +456,43 @@ async function deleteNetworkConditionRule(id) {
   }
 }
 
+function renderCaptureFilterRules(r) {
+  if (!r || r.length === 0) {
+    captureFilterList.innerHTML = '<p class="empty">暂无规则</p>';
+    return;
+  }
+  let h = "";
+  r.forEach((r2) => {
+    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">搜索条件: ${r2.condition_count} 条</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteCaptureFilterRule('${r2.id}')">删除</button></div></div>`;
+  });
+  captureFilterList.innerHTML = h;
+}
+async function loadCaptureFilterRules() {
+  try {
+    renderCaptureFilterRules(await pywebview.api.get_capture_filters());
+  } catch (e) {
+    captureFilterList.innerHTML = '<p class="empty">加载失败</p>';
+  }
+}
+async function addCaptureFilterRule() {
+  try {
+    const newRule = await pywebview.api.add_capture_filter();
+    await loadCaptureFilterRules();
+    scrollToAndHighlight(captureFilterList, newRule.id);
+  } catch (e) {
+    alert("添加失败");
+  }
+}
+async function deleteCaptureFilterRule(id) {
+  if (!confirm("确定删除?")) return;
+  try {
+    await pywebview.api.delete_capture_filter(id);
+    await loadCaptureFilterRules();
+  } catch (e) {
+    alert("删除失败");
+  }
+}
+
 btnAddProxy.addEventListener("click", showProxyModal);
 modalProxyClose.addEventListener("click", hideProxyModal);
 btnProxyCancel.addEventListener("click", hideProxyModal);
@@ -468,6 +506,7 @@ btnAddSecondaryProxy.addEventListener("click", addSecondaryProxyRule);
 btnAddReverseProxy.addEventListener("click", addReverseProxyRule);
 btnAddReportServer.addEventListener("click", addReportServerRule);
 btnAddNetworkCondition.addEventListener("click", addNetworkConditionRule);
+btnAddCaptureFilter.addEventListener("click", addCaptureFilterRule);
 modalProxy.addEventListener("click", function (e) {
   if (e.target === modalProxy) hideProxyModal();
 });
@@ -564,6 +603,12 @@ window.addEventListener("pywebviewready", async function () {
     pywebview.api.network_condition_config_exists,
     loadNetworkConditionRules,
   );
+  await checkConfigAndSetup(
+    "btn-add-capture-filter",
+    "capture-filter-list",
+    pywebview.api.capture_filter_config_exists,
+    loadCaptureFilterRules,
+  );
 });
 
 /* 折叠功能 */
@@ -600,6 +645,7 @@ async function refreshAllConfigs() {
       loadReverseProxyRules(),
       loadReportServerRules(),
       loadNetworkConditionRules(),
+      loadCaptureFilterRules(),
 
       new Promise((resolve) => setTimeout(resolve, 500)),
     ]);

@@ -18,6 +18,7 @@ from backend.secondary_proxy import get_secondary_proxies, add_secondary_proxy, 
 from backend.reverse_proxy import get_reverse_proxies, add_reverse_proxy, delete_reverse_proxy, config_exists as reverse_proxy_exists
 from backend.report_server import get_report_servers, add_report_server, delete_report_server, config_exists as report_server_exists
 from backend.network_condition import get_network_conditions, add_network_condition, delete_network_condition, config_exists as network_condition_exists
+from backend.capture_filter import get_capture_filters, add_capture_filter, delete_capture_filter, config_exists as capture_filter_exists
 from backend.utils import restart_reqable
 
 
@@ -64,6 +65,10 @@ class Api:
     def add_network_condition(self): return add_network_condition()
     def delete_network_condition(self, rule_id): return delete_network_condition(rule_id)
 
+    def get_capture_filters(self): return get_capture_filters()
+    def add_capture_filter(self): return add_capture_filter()
+    def delete_capture_filter(self, filter_id): return delete_capture_filter(filter_id)
+
     def ssl_proxy_config_exists(self): return ssl_proxy_exists()
     def rewrite_config_exists(self): return rewrite_exists()
     def script_config_exists(self): return script_exists()
@@ -74,6 +79,7 @@ class Api:
     def reverse_proxy_config_exists(self): return reverse_proxy_exists()
     def report_server_config_exists(self): return report_server_exists()
     def network_condition_config_exists(self): return network_condition_exists()
+    def capture_filter_config_exists(self): return capture_filter_exists()
 
     def restart_reqable(self):
         """执行 restart.bat 重启 Reqable。
@@ -131,7 +137,7 @@ def main():
         js_api=api,
         hidden=True
     )
-    webview.start(on_loaded)
+    webview.start(on_loaded, debug=True)
 
 
 if __name__ == "__main__":
