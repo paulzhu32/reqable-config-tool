@@ -1,0 +1,24 @@
+# 忽略 Python 字节码缓存
+# 忽略 Python 缓存文件
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+
+# 其他常见忽略项
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.coverage
+*.log
+
+# 忽略 Jupyter Notebook 检查点
+.ipynb_checkpoints/
+
+# 忽略 IDE 配置（根据团队选择调整）
+.idea/
+.vscode/
+*.swp
+*.swo

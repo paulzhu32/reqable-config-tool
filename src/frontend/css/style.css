@@ -1,4 +1,4 @@
-﻿/* Reqable 配置修改工具 - 样式表 */
+/* Reqable 配置修改工具 - 样式表 */
 
 * {
     margin: 0;
@@ -355,4 +355,14 @@ footer {
     100% {
         background-color: transparent;
     }
+}
+/* 禁用按钮样式 */
+.btn-disabled {
+    background-color: #bdc3c7;
+    color: #95a5a6;
+    cursor: not-allowed;
+}
+
+.btn-disabled:hover {
+    background-color: #bdc3c7;
 }

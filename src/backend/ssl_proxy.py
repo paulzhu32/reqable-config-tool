@@ -1,10 +1,11 @@
-﻿"""Reqable 配置修改工具 - SSL 代理配置模块
+"""Reqable 配置修改工具 - SSL 代理配置模块
 
 该模块负责读取、修改 SSL 代理配置文件。
 """
+
 import json
-import uuid
 import os
+import uuid
 
 
 def get_config_path():
@@ -14,9 +15,15 @@ def get_config_path():
         str: 配置文件的绝对路径。
     """
     appdata = os.environ.get("APPDATA", "")
-    return os.path.join(
-        appdata, "Reqable", "config", "capture_ssl_proxying"
-    )
+    return os.path.join(appdata, "Reqable", "config", "capture_ssl_proxying")
+
+def config_exists():
+    """检测配置文件是否存在。
+
+    Returns:
+        bool: 存在返回 True，否则返回 False。
+    """
+    return os.path.exists(get_config_path())
 
 
 def read_ssl_proxy_config():
@@ -26,10 +33,10 @@ def read_ssl_proxy_config():
         dict: 配置内容，包含 proxyings 列表和 index。
     """
     config_path = get_config_path()
-    
+
     if not os.path.exists(config_path):
         return {"proxyings": [], "index": 0}
-    
+
     with open(config_path, "r", encoding="utf-8") as f:
         return json.load(f)
 
@@ -42,10 +49,10 @@ def write_ssl_proxy_config(config):
     """
     config_path = get_config_path()
     config_dir = os.path.dirname(config_path)
-    
+
     if not os.path.exists(config_dir):
         os.makedirs(config_dir)
-    
+
     with open(config_path, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2, ensure_ascii=False)
 
@@ -73,18 +80,17 @@ def add_proxying(name, domains, mode=0, silent=False):
         dict: 新增的规则。
     """
     config = read_ssl_proxy_config()
-    
+
     new_rule = {
         "id": str(uuid.uuid4()),
         "name": name,
         "domains": domains,
         "mode": mode,
-        "silent": silent
+        "silent": silent,
     }
-    
+
     config.setdefault("proxyings", []).append(new_rule)
-    config["index"] = len(config["proxyings"])
-    
+
     write_ssl_proxy_config(config)
     return new_rule
 
@@ -100,12 +106,12 @@ def delete_proxying(rule_id):
     """
     config = read_ssl_proxy_config()
     proxyings = config.get("proxyings", [])
-    
+
     for i, rule in enumerate(proxyings):
         if rule.get("id") == rule_id:
             proxyings.pop(i)
             config["index"] = len(proxyings)
             write_ssl_proxy_config(config)
             return True
-    
+
     return False

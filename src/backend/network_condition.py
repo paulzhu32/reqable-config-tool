@@ -1,4 +1,4 @@
-﻿"""Reqable 配置修改工具 - 网络限制配置模块
+"""Reqable 配置修改工具 - 网络限制配置模块
 
 该模块负责读取、修改网络限制配置文件。
 """
@@ -17,6 +17,14 @@ def get_config_path():
     return os.path.join(
         appdata, "Reqable", "config", "capture_network_condition"
     )
+
+def config_exists():
+    """检测配置文件是否存在。
+
+    Returns:
+        bool: 存在返回 True，否则返回 False。
+    """
+    return os.path.exists(get_config_path())
 
 
 def read_config():
