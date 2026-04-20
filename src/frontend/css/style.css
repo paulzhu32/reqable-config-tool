@@ -1,4 +1,4 @@
-/* Reqable 配置修改工具 - 样式表 */
+﻿/* Reqable 配置修改工具 - 样式表 */
 
 * {
     margin: 0;
@@ -10,6 +10,16 @@ body {
     font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
     background-color: #f5f5f5;
     color: #333;
+}
+
+/* 右上角操作按钮 */
+.top-actions {
+    position: fixed;
+    top: 10px;
+    right: 20px;
+    z-index: 100;
+    display: flex;
+    gap: 10px;
 }
 
 .container {

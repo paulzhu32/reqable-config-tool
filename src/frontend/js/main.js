@@ -29,6 +29,12 @@ const btnAddNetworkCondition = document.getElementById(
   "btn-add-network-condition",
 );
 
+/* 右上角按钮 */
+const btnRefreshConfig = document.getElementById("btn-refresh-config");
+const btnRestartReqable = document.getElementById("btn-restart-reqable");
+
+/* 存储检测到的 Reqable 进程路径 */
+let reqableProcessPath = null;
 /** 滚动到新增项并高亮一秒后恢复。
 
     Args:
@@ -160,7 +166,7 @@ function renderScriptRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">路径: ${r2.path}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteScriptRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">路径: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteScriptRule('${r2.id}')">删除</button></div></div>`;
   });
   scriptList.innerHTML = h;
 }
@@ -345,7 +351,7 @@ function renderReverseProxyRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">目标: ${r2.url}</div><div class="rule-redirect">代理: ${r2.targetHost}:${r2.targetPort}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteReverseProxyRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">本地端口: ${r2.localPort}</div><div class="rule-redirect">代理: ${r2.remoteHost}:${r2.remotePort}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteReverseProxyRule('${r2.id}')">删除</button></div></div>`;
   });
   reverseProxyList.innerHTML = h;
 }
@@ -497,6 +503,8 @@ async function checkConfigAndSetup(btnId, listId, configCheckFn, loadFn) {
 }
 
 window.addEventListener("pywebviewready", async function () {
+  // 检测 Reqable 进程状态
+  await checkReqableAndUpdateButton();
   await checkConfigAndSetup(
     "btn-add-proxy",
     "proxy-list",
@@ -572,3 +580,83 @@ function initCollapse() {
   });
 }
 initCollapse();
+/* 右上角按钮功能 */
+
+/** 刷新所有配置。
+    重新加载所有规则列表。
+*/
+async function refreshAllConfigs() {
+  btnRefreshConfig.disabled = true;
+  btnRefreshConfig.textContent = "刷新中...";
+  try {
+    await Promise.all([
+      loadProxyRules(),
+      loadRewriteRules(),
+      loadScriptRules(),
+      loadBreakpointRules(),
+      loadGatewayRules(),
+      loadMirrorRules(),
+      loadSecondaryProxyRules(),
+      loadReverseProxyRules(),
+      loadReportServerRules(),
+      loadNetworkConditionRules(),
+    ]);
+  } catch (e) {
+    console.error("刷新配置失败:", e);
+  }
+  btnRefreshConfig.disabled = false;
+  btnRefreshConfig.textContent = "刷新配置";
+}
+
+/** 检测 Reqable 进程并更新按钮状态。
+ */
+async function checkReqableAndUpdateButton() {
+  try {
+    const result = await pywebview.api.check_reqable_running();
+    if (result.running) {
+      reqableProcessPath = result.path;
+      btnRestartReqable.style.display = "inline-block";
+    } else {
+      reqableProcessPath = null;
+      btnRestartReqable.style.display = "none";
+    }
+  } catch (e) {
+    console.error("检测 Reqable 进程失败:", e);
+    btnRestartReqable.style.display = "none";
+  }
+}
+
+/** 重启 Reqable 应用。
+ */
+async function restartReqableApp() {
+  if (!reqableProcessPath) {
+    alert("未检测到 Reqable 进程路径");
+    return;
+  }
+  if (
+    !confirm("确定要重启 Reqable 吗？\n这将关闭当前运行的 Reqable 并重新打开。")
+  ) {
+    return;
+  }
+  btnRestartReqable.disabled = true;
+  btnRestartReqable.textContent = "重启中...";
+  try {
+    const result = await pywebview.api.restart_reqable(reqableProcessPath);
+    if (result[0] && result[1]) {
+      alert("Reqable 已成功重启");
+    } else if (!result[0]) {
+      alert("停止 Reqable 失败");
+    } else if (!result[1]) {
+      alert("启动 Reqable 失败");
+    }
+  } catch (e) {
+    alert("重启失败: " + e);
+  }
+  btnRestartReqable.disabled = false;
+  btnRestartReqable.textContent = "重启 Reqable";
+  // 延迟检测进程状态
+  setTimeout(checkReqableAndUpdateButton, 2000);
+}
+
+btnRefreshConfig.addEventListener("click", refreshAllConfigs);
+btnRestartReqable.addEventListener("click", restartReqableApp);

@@ -1,6 +1,6 @@
 ﻿"""Reqable 配置修改工具 - 工具模块
 
-该模块负责检测 Reqable 安装状态和进程管理。
+该模块负责检测 Reqable 安装状态、进程管理和配置刷新。
 """
 import os
 import subprocess
@@ -29,20 +29,24 @@ def check_reqable_installed():
 
 
 def check_reqable_running():
-    """检测 Reqable 进程是否正在运行。
+    """检测 Reqable 进程是否正在运行，并返回进程路径。
 
     Returns:
-        bool: 正在运行返回 True，否则返回 False。
+        dict: {"running": bool, "path": str or None}
     """
     try:
         result = subprocess.run(
-            ["powershell.exe", "-Command", "Get-Process -Name Reqable -ErrorAction SilentlyContinue"],
+            ["powershell.exe", "-Command", "$p = Get-Process -Name Reqable -ErrorAction SilentlyContinue; if ($p) { $p.Path } else { 'NOT_RUNNING' }"],
             capture_output=True,
-            text=True
+            text=True,
+            creationflags=subprocess.CREATE_NO_WINDOW
         )
-        return result.returncode == 0
+        output = result.stdout.strip()
+        if output and output != "NOT_RUNNING":
+            return {"running": True, "path": output}
+        return {"running": False, "path": None}
     except Exception:
-        return False
+        return {"running": False, "path": None}
 
 
 def stop_reqable():
@@ -54,31 +58,40 @@ def stop_reqable():
     try:
         subprocess.run(
             ["powershell.exe", "-Command", "Stop-Process -Name Reqable -Force -ErrorAction SilentlyContinue"],
-            capture_output=True
+            capture_output=True,
+            creationflags=subprocess.CREATE_NO_WINDOW
         )
         return True
     except Exception:
         return False
 
 
-def start_reqable():
+def start_reqable(path=None):
     """启动 Reqable 应用。
 
-    尝试从常见安装位置启动 Reqable。
+    Args:
+        path (str, optional): 指定启动路径。如果为 None，则尝试常见位置。
 
     Returns:
         bool: 成功启动返回 True，否则返回 False。
     """
+    if path and os.path.exists(path):
+        try:
+            subprocess.Popen([path], shell=True)
+            return True
+        except Exception:
+            return False
+
     possible_paths = [
         os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Reqable", "Reqable.exe"),
         os.path.join(os.environ.get("ProgramFiles", ""), "Reqable", "Reqable.exe"),
         os.path.join(os.environ.get("ProgramFiles(x86)", ""), "Reqable", "Reqable.exe"),
     ]
 
-    for path in possible_paths:
-        if os.path.exists(path):
+    for p in possible_paths:
+        if os.path.exists(p):
             try:
-                subprocess.Popen([path], shell=True)
+                subprocess.Popen([p], shell=True)
                 return True
             except Exception:
                 continue
@@ -86,10 +99,11 @@ def start_reqable():
     return False
 
 
-def restart_reqable():
+def restart_reqable(path=None):
     """重启 Reqable 应用。
 
-    先停止进程，再启动应用。
+    Args:
+        path (str, optional): 指定启动路径。
 
     Returns:
         tuple: (是否成功停止, 是否成功启动)
@@ -98,6 +112,5 @@ def restart_reqable():
     if stopped:
         import time
         time.sleep(1)
-    started = start_reqable()
+    started = start_reqable(path)
     return (stopped, started)
-
