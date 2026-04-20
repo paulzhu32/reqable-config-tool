@@ -88,3 +88,17 @@ window.addEventListener("pywebviewready", function() {
     loadGatewayRules(); loadMirrorRules(); loadSecondaryProxyRules(); loadReverseProxyRules();
     loadReportServerRules(); loadNetworkConditionRules();
 });
+
+/* 折叠功能 */
+function initCollapse() {
+    document.querySelectorAll(".btn-collapse").forEach(function(btn) {
+        btn.addEventListener("click", function(e) {
+            e.stopPropagation();
+            const panel = this.closest(".panel");
+            const isCollapsed = panel.getAttribute("data-collapsed") === "true";
+            panel.setAttribute("data-collapsed", isCollapsed ? "false" : "true");
+            this.title = isCollapsed ? "折叠" : "展开";
+        });
+    });
+}
+initCollapse();

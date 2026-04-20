@@ -1,5 +1,4 @@
-﻿<!DOCTYPE html>
-<html lang="zh-CN">
+﻿<!DOCTYPE html><html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,16 +12,16 @@
             <p class="subtitle">突破社区版功能限制</p>
         </header>
         <main>
-            <section class="panel"><div class="panel-header"><h2>SSL 代理配置</h2><button id="btn-add-proxy" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="proxy-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>重写配置</h2><button id="btn-add-rewrite" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="rewrite-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>脚本配置</h2><button id="btn-add-script" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="script-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>断点配置</h2><button id="btn-add-breakpoint" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="breakpoint-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>网关配置</h2><button id="btn-add-gateway" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="gateway-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>镜像配置</h2><button id="btn-add-mirror" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="mirror-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>二级代理配置</h2><button id="btn-add-secondary-proxy" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="secondary-proxy-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>反向代理配置</h2><button id="btn-add-reverse-proxy" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="reverse-proxy-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>报告服务器配置</h2><button id="btn-add-report-server" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="report-server-list"><p class="loading">加载中...</p></div></section>
-            <section class="panel"><div class="panel-header"><h2>网络限制配置</h2><button id="btn-add-network-condition" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="network-condition-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>SSL 代理配置</h2><button class="btn btn-primary" id="btn-add-proxy">+ 新增</button></div><div class="rules-list" id="proxy-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>重写配置</h2><button class="btn btn-primary" id="btn-add-rewrite">+ 新增</button></div><div class="rules-list" id="rewrite-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>脚本配置</h2><button class="btn btn-primary" id="btn-add-script">+ 新增</button></div><div class="rules-list" id="script-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>断点配置</h2><button class="btn btn-primary" id="btn-add-breakpoint">+ 新增</button></div><div class="rules-list" id="breakpoint-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>网关配置</h2><button class="btn btn-primary" id="btn-add-gateway">+ 新增</button></div><div class="rules-list" id="gateway-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>镜像配置</h2><button class="btn btn-primary" id="btn-add-mirror">+ 新增</button></div><div class="rules-list" id="mirror-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>二级代理配置</h2><button class="btn btn-primary" id="btn-add-secondary-proxy">+ 新增</button></div><div class="rules-list" id="secondary-proxy-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>反向代理配置</h2><button class="btn btn-primary" id="btn-add-reverse-proxy">+ 新增</button></div><div class="rules-list" id="reverse-proxy-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>报告服务器配置</h2><button class="btn btn-primary" id="btn-add-report-server">+ 新增</button></div><div class="rules-list" id="report-server-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel" data-collapsed="true"><div class="panel-header"><button class="btn-collapse" title="展开">▶</button><h2>网络限制配置</h2><button class="btn btn-primary" id="btn-add-network-condition">+ 新增</button></div><div class="rules-list" id="network-condition-list"><p class="loading">加载中...</p></div></section>
         </main>
         <footer><p>Reqable Config Tool v0.1.0</p></footer>
     </div>
