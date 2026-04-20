@@ -11,184 +11,31 @@
         <header>
             <h1>Reqable 配置修改工具</h1>
             <p class="subtitle">突破社区版功能限制</p>
-           <div class="status-bar" id="status-bar">
-               <span class="status-item" id="reqable-status">检测中...</span>
-           </div>
-            <div class="status-bar" id="running-status-bar" style="margin-top: 5px;">
-                <span class="status-item" id="running-status">运行状态: 检测中...</span>
-            </div>
-           <div class="control-bar">
-                <button id="btn-refresh" class="btn btn-secondary">刷新配置</button>
-                <button id="btn-stop" class="btn btn-danger">停止 Reqable</button>
-                <button id="btn-restart" class="btn btn-primary">重启 Reqable</button>
-            </div>
         </header>
-        <main id="main-content">
-            <!-- SSL 代理配置 -->
-            <section class="panel" data-config="ssl_proxy">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>SSL 代理配置</h2>
-                    </div>
-                    <button id="btn-add-proxy" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="proxy-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 重写配置 -->
-            <section class="panel" data-config="rewrite">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>重写配置</h2>
-                    </div>
-                    <button id="btn-add-rewrite" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="rewrite-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 脚本配置 -->
-            <section class="panel" data-config="script">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>脚本配置</h2>
-                    </div>
-                    <button id="btn-add-script" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="script-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 断点配置 -->
-            <section class="panel" data-config="breakpoint">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>断点配置</h2>
-                    </div>
-                    <button id="btn-add-breakpoint" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="breakpoint-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 网关配置 -->
-            <section class="panel" data-config="gateway">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>网关配置</h2>
-                    </div>
-                    <button id="btn-add-gateway" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="gateway-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 镜像配置 -->
-            <section class="panel" data-config="mirror">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>镜像配置</h2>
-                    </div>
-                    <button id="btn-add-mirror" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="mirror-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 二级代理配置 -->
-            <section class="panel" data-config="secondary_proxy">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>二级代理配置</h2>
-                    </div>
-                    <button id="btn-add-secondary-proxy" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="secondary-proxy-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 反向代理配置 -->
-            <section class="panel" data-config="reverse_proxy">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>反向代理配置</h2>
-                    </div>
-                    <button id="btn-add-reverse-proxy" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="reverse-proxy-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 报告服务器配置 -->
-            <section class="panel" data-config="report_server">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>报告服务器配置</h2>
-                    </div>
-                    <button id="btn-add-report-server" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="report-server-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
-            <!-- 网络限制配置 -->
-            <section class="panel" data-config="network_condition">
-                <div class="panel-header" onclick="togglePanel(this)">
-                    <div class="panel-title">
-                        <span class="collapse-icon">▼</span>
-                        <h2>网络限制配置</h2>
-                    </div>
-                    <button id="btn-add-network-condition" class="btn btn-primary" onclick="event.stopPropagation()">+ 新增</button>
-                </div>
-                <div class="panel-body">
-                    <div class="rules-list" id="network-condition-list"><p class="loading">加载中...</p></div>
-                </div>
-            </section>
+        <main>
+            <section class="panel"><div class="panel-header"><h2>SSL 代理配置</h2><button id="btn-add-proxy" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="proxy-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>重写配置</h2><button id="btn-add-rewrite" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="rewrite-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>脚本配置</h2><button id="btn-add-script" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="script-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>断点配置</h2><button id="btn-add-breakpoint" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="breakpoint-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>网关配置</h2><button id="btn-add-gateway" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="gateway-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>镜像配置</h2><button id="btn-add-mirror" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="mirror-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>二级代理配置</h2><button id="btn-add-secondary-proxy" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="secondary-proxy-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>反向代理配置</h2><button id="btn-add-reverse-proxy" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="reverse-proxy-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>报告服务器配置</h2><button id="btn-add-report-server" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="report-server-list"><p class="loading">加载中...</p></div></section>
+            <section class="panel"><div class="panel-header"><h2>网络限制配置</h2><button id="btn-add-network-condition" class="btn btn-primary">+ 新增</button></div><div class="rules-list" id="network-condition-list"><p class="loading">加载中...</p></div></section>
         </main>
         <footer><p>Reqable Config Tool v0.1.0</p></footer>
     </div>
-    <!-- 新增 SSL 代理规则弹窗 -->
     <div class="modal" id="modal-proxy">
         <div class="modal-content">
-            <div class="modal-header">
-                <h3>新增 SSL 代理规则</h3>
-                <button class="modal-close" id="modal-proxy-close">&times;</button>
-            </div>
+            <div class="modal-header"><h3>新增 SSL 代理规则</h3><button class="modal-close" id="modal-proxy-close">&times;</button></div>
             <div class="modal-body">
-                <div class="form-group">
-                    <label for="input-name">名称</label>
-                    <input type="text" id="input-name" placeholder="请输入规则名称">
-                </div>
-                <div class="form-group">
-                    <label for="input-domains">域名</label>
-                    <input type="text" id="input-domains" placeholder="多个域名用逗号分隔">
-                    <small>使用 * 作为通配符</small>
-                </div>
-                <div class="form-group">
-                    <label>模式</label>
-                    <div class="radio-group">
-                        <label><input type="radio" name="mode" value="0" checked> 拦截模式</label>
-                        <label><input type="radio" name="mode" value="1"> 绕行模式</label>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label><input type="checkbox" id="input-silent"> 显示绕行流量</label>
-                </div>
+                <div class="form-group"><label for="input-name">名称</label><input type="text" id="input-name" placeholder="请输入规则名称"></div>
+                <div class="form-group"><label for="input-domains">域名</label><input type="text" id="input-domains" placeholder="多个域名用逗号分隔"><small>使用 * 作为通配符</small></div>
+                <div class="form-group"><label>模式</label><div class="radio-group"><label><input type="radio" name="mode" value="0" checked> 拦截模式</label><label><input type="radio" name="mode" value="1"> 绕行模式</label></div></div>
+                <div class="form-group"><label><input type="checkbox" id="input-silent"> 显示绕行流量</label></div>
             </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" id="btn-proxy-cancel">取消</button>
-                <button class="btn btn-primary" id="btn-proxy-confirm">确认添加</button>
-            </div>
+            <div class="modal-footer"><button class="btn btn-secondary" id="btn-proxy-cancel">取消</button><button class="btn btn-primary" id="btn-proxy-confirm">确认添加</button></div>
         </div>
     </div>
     <script src="js/main.js"></script>
