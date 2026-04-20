@@ -18,7 +18,7 @@ from backend.secondary_proxy import get_secondary_proxies, add_secondary_proxy, 
 from backend.reverse_proxy import get_reverse_proxies, add_reverse_proxy, delete_reverse_proxy, config_exists as reverse_proxy_exists
 from backend.report_server import get_report_servers, add_report_server, delete_report_server, config_exists as report_server_exists
 from backend.network_condition import get_network_conditions, add_network_condition, delete_network_condition, config_exists as network_condition_exists
-from backend.utils import check_reqable_running, restart_reqable
+from backend.utils import restart_reqable
 
 
 class Api:
@@ -75,24 +75,13 @@ class Api:
     def report_server_config_exists(self): return report_server_exists()
     def network_condition_config_exists(self): return network_condition_exists()
 
-    def check_reqable_running(self):
-        """检测 Reqable 进程是否运行。
+    def restart_reqable(self):
+        """执行 restart.bat 重启 Reqable。
 
         Returns:
-            dict: {"running": bool, "path": str or None}
+            bool: 成功执行返回 True，否则返回 False。
         """
-        return check_reqable_running()
-
-    def restart_reqable(self, path=None):
-        """重启 Reqable 应用。
-
-        Args:
-            path (str, optional): 指定启动路径。
-
-        Returns:
-            tuple: (是否成功停止, 是否成功启动)
-        """
-        return restart_reqable(path)
+        return restart_reqable()
 
 
 def get_frontend_path():

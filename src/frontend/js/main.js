@@ -504,7 +504,6 @@ async function checkConfigAndSetup(btnId, listId, configCheckFn, loadFn) {
 
 window.addEventListener("pywebviewready", async function () {
   // 检测 Reqable 进程状态
-  await checkReqableAndUpdateButton();
   await checkConfigAndSetup(
     "btn-add-proxy",
     "proxy-list",
@@ -580,6 +579,7 @@ function initCollapse() {
   });
 }
 initCollapse();
+
 /* 右上角按钮功能 */
 
 /** 刷新所有配置。
@@ -600,6 +600,8 @@ async function refreshAllConfigs() {
       loadReverseProxyRules(),
       loadReportServerRules(),
       loadNetworkConditionRules(),
+
+      new Promise((resolve) => setTimeout(resolve, 500)),
     ]);
   } catch (e) {
     console.error("刷新配置失败:", e);
@@ -608,54 +610,24 @@ async function refreshAllConfigs() {
   btnRefreshConfig.textContent = "刷新配置";
 }
 
-/** 检测 Reqable 进程并更新按钮状态。
- */
-async function checkReqableAndUpdateButton() {
-  try {
-    const result = await pywebview.api.check_reqable_running();
-    if (result.running) {
-      reqableProcessPath = result.path;
-      btnRestartReqable.style.display = "inline-block";
-    } else {
-      reqableProcessPath = null;
-      btnRestartReqable.style.display = "none";
-    }
-  } catch (e) {
-    console.error("检测 Reqable 进程失败:", e);
-    btnRestartReqable.style.display = "none";
-  }
-}
-
 /** 重启 Reqable 应用。
  */
 async function restartReqableApp() {
-  if (!reqableProcessPath) {
-    alert("未检测到 Reqable 进程路径");
-    return;
-  }
-  if (
-    !confirm("确定要重启 Reqable 吗？\n这将关闭当前运行的 Reqable 并重新打开。")
-  ) {
+  if (!confirm("确定要重启 Reqable 吗？")) {
     return;
   }
   btnRestartReqable.disabled = true;
   btnRestartReqable.textContent = "重启中...";
   try {
-    const result = await pywebview.api.restart_reqable(reqableProcessPath);
-    if (result[0] && result[1]) {
-      alert("Reqable 已成功重启");
-    } else if (!result[0]) {
-      alert("停止 Reqable 失败");
-    } else if (!result[1]) {
-      alert("启动 Reqable 失败");
+    const result = await pywebview.api.restart_reqable();
+    if (!result) {
+      alert("重启失败：找不到 restart.bat 文件");
     }
   } catch (e) {
     alert("重启失败: " + e);
   }
   btnRestartReqable.disabled = false;
   btnRestartReqable.textContent = "重启 Reqable";
-  // 延迟检测进程状态
-  setTimeout(checkReqableAndUpdateButton, 2000);
 }
 
 btnRefreshConfig.addEventListener("click", refreshAllConfigs);

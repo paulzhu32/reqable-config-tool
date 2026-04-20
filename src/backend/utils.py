@@ -49,68 +49,23 @@ def check_reqable_running():
         return {"running": False, "path": None}
 
 
-def stop_reqable():
-    """停止 Reqable 进程。
+def restart_reqable():
+    """执行 restart.bat 重启 Reqable。
 
     Returns:
-        bool: 成功停止返回 True，否则返回 False。
+        bool: 成功执行返回 True，否则返回 False。
     """
+    appdata = os.environ.get("APPDATA", "")
+    bat_path = os.path.join(appdata, "Reqable", "Reqable", "restart.bat")
+    
+    if not os.path.exists(bat_path):
+        return False
+    
     try:
-        subprocess.run(
-            ["powershell.exe", "-Command", "Stop-Process -Name Reqable -Force -ErrorAction SilentlyContinue"],
-            capture_output=True,
+        subprocess.Popen(
+            ["cmd.exe", "/c", bat_path],
             creationflags=subprocess.CREATE_NO_WINDOW
         )
         return True
     except Exception:
         return False
-
-
-def start_reqable(path=None):
-    """启动 Reqable 应用。
-
-    Args:
-        path (str, optional): 指定启动路径。如果为 None，则尝试常见位置。
-
-    Returns:
-        bool: 成功启动返回 True，否则返回 False。
-    """
-    if path and os.path.exists(path):
-        try:
-            subprocess.Popen([path], shell=True)
-            return True
-        except Exception:
-            return False
-
-    possible_paths = [
-        os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Reqable", "Reqable.exe"),
-        os.path.join(os.environ.get("ProgramFiles", ""), "Reqable", "Reqable.exe"),
-        os.path.join(os.environ.get("ProgramFiles(x86)", ""), "Reqable", "Reqable.exe"),
-    ]
-
-    for p in possible_paths:
-        if os.path.exists(p):
-            try:
-                subprocess.Popen([p], shell=True)
-                return True
-            except Exception:
-                continue
-
-    return False
-
-
-def restart_reqable(path=None):
-    """重启 Reqable 应用。
-
-    Args:
-        path (str, optional): 指定启动路径。
-
-    Returns:
-        tuple: (是否成功停止, 是否成功启动)
-    """
-    stopped = stop_reqable()
-    if stopped:
-        import time
-        time.sleep(1)
-    started = start_reqable(path)
-    return (stopped, started)
