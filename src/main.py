@@ -29,9 +29,35 @@ class Api:
     def add_proxying(self, name, domains, mode=0, silent=False): return add_proxying(name, domains, mode, silent)
     def delete_proxying(self, rule_id): return delete_proxying(rule_id)
 
-    def get_rewrites(self): return get_rewrites()
-    def add_rewrite(self): return add_rewrite()
-    def delete_rewrite(self, rule_id): return delete_rewrite(rule_id)
+    def get_rewrites(self):
+        """获取重写规则列表。
+
+        Returns:
+            list: 当前重写规则列表。
+        """
+        return get_rewrites()
+
+    def add_rewrite(self, rewrite_type=0):
+        """新增指定类型的重写规则。
+
+        Args:
+            rewrite_type (int): 重写类型。
+
+        Returns:
+            dict: 新增的重写规则。
+        """
+        return add_rewrite(rewrite_type)
+
+    def delete_rewrite(self, rule_id):
+        """删除重写规则。
+
+        Args:
+            rule_id (str): 规则 ID。
+
+        Returns:
+            bool: 删除结果。
+        """
+        return delete_rewrite(rule_id)
 
     def get_scripts(self): return get_scripts()
     def add_script(self): return add_script()
@@ -137,7 +163,7 @@ def main():
         js_api=api,
         hidden=True
     )
-    webview.start(on_loaded, debug=True)
+    webview.start(on_loaded, debug=False)
 
 
 if __name__ == "__main__":

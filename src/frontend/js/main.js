@@ -10,6 +10,10 @@ const inputDomains = document.getElementById("input-domains");
 const inputSilent = document.getElementById("input-silent");
 const rewriteList = document.getElementById("rewrite-list");
 const btnAddRewrite = document.getElementById("btn-add-rewrite");
+const modalRewrite = document.getElementById("modal-rewrite");
+const modalRewriteClose = document.getElementById("modal-rewrite-close");
+const btnRewriteCancel = document.getElementById("btn-rewrite-cancel");
+const btnRewriteConfirm = document.getElementById("btn-rewrite-confirm");
 const scriptList = document.getElementById("script-list");
 const btnAddScript = document.getElementById("btn-add-script");
 const breakpointList = document.getElementById("breakpoint-list");
@@ -36,6 +40,13 @@ const btnRestartReqable = document.getElementById("btn-restart-reqable");
 
 /* 存储检测到的 Reqable 进程路径 */
 let reqableProcessPath = null;
+const rewriteTypeNameMap = {
+  0: "重定向URL",
+  1: "替换请求",
+  2: "替换响应",
+  3: "修改请求",
+  4: "修改响应",
+};
 /** 滚动到新增项并高亮一秒后恢复。
 
     Args:
@@ -96,6 +107,15 @@ function showProxyModal() {
 function hideProxyModal() {
   modalProxy.classList.remove("show");
 }
+
+function showRewriteModal() {
+  modalRewrite.classList.add("show");
+  document.querySelector('input[name="rewrite-type"][value="0"]').checked = true;
+}
+
+function hideRewriteModal() {
+  modalRewrite.classList.remove("show");
+}
 async function addProxyRule() {
   const n = inputName.value.trim(),
     d = inputDomains.value.trim(),
@@ -123,6 +143,35 @@ async function addProxyRule() {
   }
 }
 
+function getRewriteTypeName(rule) {
+  const rewriteType = rule?.action?.type;
+  return rewriteTypeNameMap[rewriteType] || `未知类型(${rewriteType})`;
+}
+
+function getRewriteDetail(rule) {
+  const action = rule?.action || {};
+  const rewriteType = action.type;
+
+  if (rewriteType === 0) {
+    return `重定向: ${action.redirectUrl || ""}`;
+  }
+  if (rewriteType === 1) {
+    const method = action.method || "GET";
+    const path = action.path || "/";
+    return `请求模板: ${method} ${path}`;
+  }
+  if (rewriteType === 2) {
+    const code = action.code ?? 200;
+    return `响应模板: 状态码 ${code}`;
+  }
+  if (rewriteType === 3 || rewriteType === 4) {
+    const modifyCount = Array.isArray(action.modifies) ? action.modifies.length : 0;
+    return `修改项: ${modifyCount} 条`;
+  }
+
+  return "未识别的重写方式";
+}
+
 function renderRewriteRules(r) {
   if (!r || r.length === 0) {
     rewriteList.innerHTML = '<p class="empty">暂无规则</p>';
@@ -130,7 +179,10 @@ function renderRewriteRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">目标: ${r2.url}</div><div class="rule-redirect">重定向: ${r2.action?.redirectUrl || ""}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteRewriteRule('${r2.id}')">删除</button></div></div>`;
+    const method = r2.method || "全部方法";
+    const wildcardText = r2.wildcard ? "通配" : "精准";
+    const enabledText = r2.isEnabled ? "已启用" : "未启用";
+    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-meta">类型: ${getRewriteTypeName(r2)} | 方法: ${method} | 匹配: ${wildcardText}</div><div class="rule-url">目标: ${r2.url}</div><div class="rule-redirect">${getRewriteDetail(r2)}</div><div class="rule-tags"><span class="tag ${r2.isEnabled ? "tag-enabled" : "tag-disabled"}">${enabledText}</span></div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteRewriteRule('${r2.id}')">删除</button></div></div>`;
   });
   rewriteList.innerHTML = h;
 }
@@ -143,7 +195,12 @@ async function loadRewriteRules() {
 }
 async function addRewriteRule() {
   try {
-    const newRule = await pywebview.api.add_rewrite();
+    const rewriteType = parseInt(
+      document.querySelector('input[name="rewrite-type"]:checked').value,
+      10,
+    );
+    const newRule = await pywebview.api.add_rewrite(rewriteType);
+    hideRewriteModal();
     await loadRewriteRules();
     scrollToAndHighlight(rewriteList, newRule.id);
   } catch (e) {
@@ -497,7 +554,10 @@ btnAddProxy.addEventListener("click", showProxyModal);
 modalProxyClose.addEventListener("click", hideProxyModal);
 btnProxyCancel.addEventListener("click", hideProxyModal);
 btnProxyConfirm.addEventListener("click", addProxyRule);
-btnAddRewrite.addEventListener("click", addRewriteRule);
+btnAddRewrite.addEventListener("click", showRewriteModal);
+modalRewriteClose.addEventListener("click", hideRewriteModal);
+btnRewriteCancel.addEventListener("click", hideRewriteModal);
+btnRewriteConfirm.addEventListener("click", addRewriteRule);
 btnAddScript.addEventListener("click", addScriptRule);
 btnAddBreakpoint.addEventListener("click", addBreakpointRule);
 btnAddGateway.addEventListener("click", addGatewayRule);
@@ -509,6 +569,9 @@ btnAddNetworkCondition.addEventListener("click", addNetworkConditionRule);
 btnAddCaptureFilter.addEventListener("click", addCaptureFilterRule);
 modalProxy.addEventListener("click", function (e) {
   if (e.target === modalProxy) hideProxyModal();
+});
+modalRewrite.addEventListener("click", function (e) {
+  if (e.target === modalRewrite) hideRewriteModal();
 });
 document.addEventListener("DOMContentLoaded", function () {
   console.log("Reqable Config Tool 已启动");

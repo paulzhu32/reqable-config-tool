@@ -20,6 +20,7 @@
 | 二级代理 | 1 条 | 无限制 |
 | 报告服务器 | 1 条 | 无限制 |
 | 网络限制 | 1 条 | 无限制 |
+| 搜索条件 | 2 条 | 10条 |
 
 ---
 
@@ -74,13 +75,13 @@ reqable-config-tool/
 
 ### 安装依赖
 
-`ash
+`bash
 pip install -r requirements.txt
 `
 
 ### 运行程序
 
-`ash
+`bash
 python src/main.py
 `
 

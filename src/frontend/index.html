@@ -43,6 +43,25 @@
             <div class="modal-footer"><button class="btn btn-secondary" id="btn-proxy-cancel">取消</button><button class="btn btn-primary" id="btn-proxy-confirm">确认添加</button></div>
         </div>
     </div>
+    <div class="modal" id="modal-rewrite">
+        <div class="modal-content">
+            <div class="modal-header"><h3>新增重写规则</h3><button class="modal-close" id="modal-rewrite-close">&times;</button></div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>重写方式</label>
+                    <div class="radio-group radio-group-vertical">
+                        <label><input type="radio" name="rewrite-type" value="0" checked> 重定向 URL</label>
+                        <label><input type="radio" name="rewrite-type" value="1"> 替换请求</label>
+                        <label><input type="radio" name="rewrite-type" value="2"> 替换响应</label>
+                        <label><input type="radio" name="rewrite-type" value="3"> 修改请求</label>
+                        <label><input type="radio" name="rewrite-type" value="4"> 修改响应</label>
+                    </div>
+                    <small>按所选类型写入对应的 Reqable 默认规则模板。</small>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-secondary" id="btn-rewrite-cancel">取消</button><button class="btn btn-primary" id="btn-rewrite-confirm">确认添加</button></div>
+        </div>
+    </div>
     <script src="js/main.js"></script>
 </body>
 </html>
