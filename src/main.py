@@ -2,9 +2,11 @@
 
 该模块负责初始化 pywebview 窗口并启动应用程序。
 """
-import webview
+import logging
 import os
 import sys
+
+import webview
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -20,6 +22,34 @@ from backend.report_server import get_report_servers, add_report_server, delete_
 from backend.network_condition import get_network_conditions, add_network_condition, delete_network_condition, config_exists as network_condition_exists
 from backend.capture_filter import get_capture_filters, add_capture_filter, delete_capture_filter, config_exists as capture_filter_exists
 from backend.utils import restart_reqable
+
+logger = logging.getLogger(__name__)
+
+
+def setup_logging():
+    """配置日志，同时输出到控制台和日志文件。
+
+    日志文件位于 %APPDATA%\\ReqableConfigTool\\app.log，创建失败时仅输出到控制台。
+    """
+    handlers = [logging.StreamHandler()]
+    log_dir = os.path.join(os.environ.get("APPDATA", ""), "ReqableConfigTool")
+    log_file_error = None
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+        handlers.append(
+            logging.FileHandler(os.path.join(log_dir, "app.log"), encoding="utf-8")
+        )
+    except OSError as error:
+        log_file_error = error
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=handlers,
+    )
+
+    if log_file_error is not None:
+        logger.warning("日志文件创建失败，仅输出到控制台: %s (%s)", log_dir, log_file_error)
 
 
 class Api:
@@ -111,7 +141,10 @@ class Api:
         """执行 restart.bat 重启 Reqable。
 
         Returns:
-            bool: 成功执行返回 True，否则返回 False。
+            bool: 成功执行返回 True。
+
+        Raises:
+            ConfigError: restart.bat 不存在，或启动失败。
         """
         return restart_reqable()
 
@@ -139,8 +172,11 @@ def on_loaded():
 
 
 def main():
+    setup_logging()
+
     # 检查 Reqable 是否已安装
     if not check_reqable_installed():
+        logger.error("未检测到 Reqable 安装目录，应用退出")
         import tkinter as tk
         from tkinter import messagebox
         root = tk.Tk()

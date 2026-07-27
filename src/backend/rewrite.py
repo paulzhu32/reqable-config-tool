@@ -3,9 +3,10 @@
 该模块负责读取、修改重写配置文件，并根据不同重写方式生成默认规则。
 """
 
-import json
 import os
 import uuid
+
+from .config_io import read_json_config, write_json_config
 
 REWRITE_TYPE_REDIRECT_URL = 0
 REWRITE_TYPE_REPLACE_REQUEST = 1
@@ -39,13 +40,7 @@ def read_rewrite_config():
     Returns:
         dict: 配置内容。
     """
-    config_path = get_config_path()
-
-    if not os.path.exists(config_path):
-        return {"rewrites": [], "isEnabled": False}
-
-    with open(config_path, "r", encoding="utf-8") as file:
-        return json.load(file)
+    return read_json_config(get_config_path(), {"rewrites": [], "isEnabled": False})
 
 
 def write_rewrite_config(config):
@@ -57,14 +52,7 @@ def write_rewrite_config(config):
     Returns:
         None: 无返回值。
     """
-    config_path = get_config_path()
-    config_dir = os.path.dirname(config_path)
-
-    if not os.path.exists(config_dir):
-        os.makedirs(config_dir)
-
-    with open(config_path, "w", encoding="utf-8") as file:
-        json.dump(config, file, indent=2, ensure_ascii=False)
+    write_json_config(get_config_path(), config)
 
 
 def get_rewrites():
