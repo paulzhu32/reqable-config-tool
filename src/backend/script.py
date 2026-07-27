@@ -2,9 +2,13 @@
 
 该模块负责读取、修改脚本配置文件。
 """
-import json
-import uuid
-import os
+from .config_store import RuleConfigStore
+
+STORE = RuleConfigStore(
+    path_parts=("user", "0", "config", "capture_script"),
+    list_key="scripts",
+    empty_config={"scripts": [], "isEnabled": False},
+)
 
 
 def get_config_path():
@@ -13,10 +17,8 @@ def get_config_path():
     Returns:
         str: 配置文件的绝对路径。
     """
-    appdata = os.environ.get("APPDATA", "")
-    return os.path.join(
-        appdata, "Reqable", "user", "0", "config", "capture_script"
-    )
+    return STORE.get_config_path()
+
 
 def config_exists():
     """检测配置文件是否存在。
@@ -24,38 +26,7 @@ def config_exists():
     Returns:
         bool: 存在返回 True，否则返回 False。
     """
-    return os.path.exists(get_config_path())
-
-
-def read_script_config():
-    """读取脚本配置文件。
-
-    Returns:
-        dict: 配置内容。
-    """
-    config_path = get_config_path()
-    
-    if not os.path.exists(config_path):
-        return {"scripts": [], "isEnabled": False}
-    
-    with open(config_path, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def write_script_config(config):
-    """写入脚本配置文件。
-
-    Args:
-        config (dict): 配置内容。
-    """
-    config_path = get_config_path()
-    config_dir = os.path.dirname(config_path)
-    
-    if not os.path.exists(config_dir):
-        os.makedirs(config_dir)
-    
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(config, f, indent=2, ensure_ascii=False)
+    return STORE.config_exists()
 
 
 def get_scripts():
@@ -64,8 +35,7 @@ def get_scripts():
     Returns:
         list: scripts 列表。
     """
-    config = read_script_config()
-    return config.get("scripts", [])
+    return STORE.get_rules()
 
 
 def add_script():
@@ -74,21 +44,14 @@ def add_script():
     Returns:
         dict: 新增的规则。
     """
-    config = read_script_config()
-    
-    new_rule = {
-        "id": str(uuid.uuid4()),
+    return STORE.add_rule({
         "name": "Reqable Config Tool",
         "method": "",
         "url": "http://baidu.com",
         "wildcard": False,
         "isEnabled": False,
-        "revision": 0
-    }
-    
-    config.setdefault("scripts", []).append(new_rule)
-    write_script_config(config)
-    return new_rule
+        "revision": 0,
+    })
 
 
 def delete_script(rule_id):
@@ -100,13 +63,4 @@ def delete_script(rule_id):
     Returns:
         bool: 删除成功返回 True，未找到返回 False。
     """
-    config = read_script_config()
-    scripts = config.get("scripts", [])
-    
-    for i, rule in enumerate(scripts):
-        if rule.get("id") == rule_id:
-            scripts.pop(i)
-            write_script_config(config)
-            return True
-    
-    return False
+    return STORE.delete_rule(rule_id)

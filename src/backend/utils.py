@@ -5,6 +5,8 @@
 import os
 import subprocess
 
+from .config_store import get_reqable_path
+
 
 def get_reqable_dir():
     """获取 Reqable 数据目录路径。
@@ -12,8 +14,7 @@ def get_reqable_dir():
     Returns:
         str: Reqable 数据目录的绝对路径。
     """
-    appdata = os.environ.get("APPDATA", "")
-    return os.path.join(appdata, "Reqable")
+    return get_reqable_path()
 
 
 def check_reqable_installed():
@@ -55,8 +56,7 @@ def restart_reqable():
     Returns:
         bool: 成功执行返回 True，否则返回 False。
     """
-    appdata = os.environ.get("APPDATA", "")
-    bat_path = os.path.join(appdata, "Reqable", "Reqable", "restart.bat")
+    bat_path = get_reqable_path("Reqable", "restart.bat")
     
     if not os.path.exists(bat_path):
         return False
