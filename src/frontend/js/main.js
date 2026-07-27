@@ -47,6 +47,43 @@ const rewriteTypeNameMap = {
   3: "修改请求",
   4: "修改响应",
 };
+const HTML_ESCAPE_MAP = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+/** 转义 HTML 特殊字符，防止配置内容注入脚本。
+
+    Args:
+        value: 任意待展示的值。
+
+    Returns:
+        string: 转义后的文本。
+*/
+function escapeHtml(value) {
+  if (value === null || value === undefined) return "";
+  return String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch]);
+}
+
+/** 为规则列表绑定删除事件委托。
+
+    Args:
+        listEl: 规则列表容器元素。
+        handler: 接收规则 ID 的删除处理函数。
+*/
+function bindDeleteAction(listEl, handler) {
+  if (!listEl) return;
+  listEl.addEventListener("click", function (e) {
+    const btn = e.target.closest('[data-action="delete"]');
+    if (!btn || !listEl.contains(btn)) return;
+    const item = btn.closest(".rule-item");
+    if (item) handler(item.getAttribute("data-id"));
+  });
+}
+
 /** 滚动到新增项并高亮一秒后恢复。
 
     Args:
@@ -60,7 +97,9 @@ function scrollToAndHighlight(listEl, ruleId) {
     const collapseBtn = panel.querySelector(".btn-collapse");
     if (collapseBtn) collapseBtn.title = "折叠";
   }
-  const item = listEl.querySelector(`.rule-item[data-id="${ruleId}"]`);
+  const item = listEl.querySelector(
+    `.rule-item[data-id="${CSS.escape(String(ruleId))}"]`,
+  );
   if (!item) return;
   item.scrollIntoView({ behavior: "smooth", block: "center" });
   item.classList.add("highlight-new");
@@ -76,7 +115,7 @@ function renderProxyRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">${r2.domains.join(", ")}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteProxyRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">${escapeHtml((r2.domains || []).join(", "))}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   proxyList.innerHTML = h;
 }
@@ -182,7 +221,7 @@ function renderRewriteRules(r) {
     const method = r2.method || "全部方法";
     const wildcardText = r2.wildcard ? "通配" : "精准";
     const enabledText = r2.isEnabled ? "已启用" : "未启用";
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-meta">类型: ${getRewriteTypeName(r2)} | 方法: ${method} | 匹配: ${wildcardText}</div><div class="rule-url">目标: ${r2.url}</div><div class="rule-redirect">${getRewriteDetail(r2)}</div><div class="rule-tags"><span class="tag ${r2.isEnabled ? "tag-enabled" : "tag-disabled"}">${enabledText}</span></div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteRewriteRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-meta">类型: ${escapeHtml(getRewriteTypeName(r2))} | 方法: ${escapeHtml(method)} | 匹配: ${wildcardText}</div><div class="rule-url">目标: ${escapeHtml(r2.url)}</div><div class="rule-redirect">${escapeHtml(getRewriteDetail(r2))}</div><div class="rule-tags"><span class="tag ${r2.isEnabled ? "tag-enabled" : "tag-disabled"}">${enabledText}</span></div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   rewriteList.innerHTML = h;
 }
@@ -224,7 +263,7 @@ function renderScriptRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">路径: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteScriptRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">路径: ${escapeHtml(r2.url)}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   scriptList.innerHTML = h;
 }
@@ -261,7 +300,7 @@ function renderBreakpointRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">URL: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteBreakpointRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">URL: ${escapeHtml(r2.url)}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   breakpointList.innerHTML = h;
 }
@@ -298,7 +337,7 @@ function renderGatewayRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">URL: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteGatewayRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">URL: ${escapeHtml(r2.url)}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   gatewayList.innerHTML = h;
 }
@@ -335,7 +374,7 @@ function renderMirrorRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">模式: ${r2.pattern}</div><div class="rule-redirect">替换: ${r2.replacement}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteMirrorRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">模式: ${escapeHtml(r2.pattern)}</div><div class="rule-redirect">替换: ${escapeHtml(r2.replacement)}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   mirrorList.innerHTML = h;
 }
@@ -372,7 +411,7 @@ function renderSecondaryProxyRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">${r2.host}:${r2.port}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteSecondaryProxyRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">${escapeHtml(r2.host)}:${escapeHtml(r2.port)}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   secondaryProxyList.innerHTML = h;
 }
@@ -409,7 +448,7 @@ function renderReverseProxyRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">本地端口: ${r2.localPort}</div><div class="rule-redirect">代理: ${r2.remoteHost}:${r2.remotePort}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteReverseProxyRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">本地端口: ${escapeHtml(r2.localPort)}</div><div class="rule-redirect">代理: ${escapeHtml(r2.remoteHost)}:${escapeHtml(r2.remotePort)}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   reverseProxyList.innerHTML = h;
 }
@@ -446,7 +485,7 @@ function renderReportServerRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">目标: ${r2.pattern}</div><div class="rule-redirect">URL: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteReportServerRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">目标: ${escapeHtml(r2.pattern)}</div><div class="rule-redirect">URL: ${escapeHtml(r2.url)}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   reportServerList.innerHTML = h;
 }
@@ -483,7 +522,7 @@ function renderNetworkConditionRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">端点: ${r2.endpoint}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteNetworkConditionRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">端点: ${escapeHtml(r2.endpoint)}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   networkConditionList.innerHTML = h;
 }
@@ -520,7 +559,7 @@ function renderCaptureFilterRules(r) {
   }
   let h = "";
   r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">搜索条件: ${r2.condition_count} 条</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteCaptureFilterRule('${r2.id}')">删除</button></div></div>`;
+    h += `<div class="rule-item" data-id="${escapeHtml(r2.id)}"><div class="rule-info"><div class="rule-name">${escapeHtml(r2.name || "未命名")}</div><div class="rule-url">搜索条件: ${escapeHtml(r2.condition_count)} 条</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`;
   });
   captureFilterList.innerHTML = h;
 }
@@ -549,6 +588,18 @@ async function deleteCaptureFilterRule(id) {
     alert("删除失败");
   }
 }
+
+bindDeleteAction(proxyList, deleteProxyRule);
+bindDeleteAction(rewriteList, deleteRewriteRule);
+bindDeleteAction(scriptList, deleteScriptRule);
+bindDeleteAction(breakpointList, deleteBreakpointRule);
+bindDeleteAction(gatewayList, deleteGatewayRule);
+bindDeleteAction(mirrorList, deleteMirrorRule);
+bindDeleteAction(secondaryProxyList, deleteSecondaryProxyRule);
+bindDeleteAction(reverseProxyList, deleteReverseProxyRule);
+bindDeleteAction(reportServerList, deleteReportServerRule);
+bindDeleteAction(networkConditionList, deleteNetworkConditionRule);
+bindDeleteAction(captureFilterList, deleteCaptureFilterRule);
 
 btnAddProxy.addEventListener("click", showProxyModal);
 modalProxyClose.addEventListener("click", hideProxyModal);
