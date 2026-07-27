@@ -1,5 +1,6 @@
 ﻿
 """Reqable 配置修改工具 - 后端模块"""
+from .errors import ConfigError
 from .ssl_proxy import get_proxyings, add_proxying, delete_proxying, config_exists as ssl_proxy_config_exists
 from .rewrite import get_rewrites, add_rewrite, delete_rewrite, config_exists as rewrite_config_exists
 from .script import get_scripts, add_script, delete_script, config_exists as script_config_exists

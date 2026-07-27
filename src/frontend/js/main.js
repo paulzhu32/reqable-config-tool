@@ -47,6 +47,33 @@ const rewriteTypeNameMap = {
   3: "修改请求",
   4: "修改响应",
 };
+/** 提取后端错误的可读信息。
+
+    Args:
+        error: 捕获到的异常对象。
+
+    Returns:
+        string: 可展示给用户的错误信息。
+*/
+function formatError(error) {
+  if (!error) return "未知错误";
+  return error.message || String(error);
+}
+
+/** 转义 HTML 特殊字符，避免错误信息破坏页面结构。
+
+    Args:
+        text: 原始文本。
+
+    Returns:
+        string: 转义后的文本。
+*/
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+
 /** 滚动到新增项并高亮一秒后恢复。
 
     Args:
@@ -84,7 +111,8 @@ async function loadProxyRules() {
   try {
     renderProxyRules(await pywebview.api.get_proxyings());
   } catch (e) {
-    proxyList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    proxyList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function deleteProxyRule(id) {
@@ -93,7 +121,8 @@ async function deleteProxyRule(id) {
     await pywebview.api.delete_proxying(id);
     await loadProxyRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 function showProxyModal() {
@@ -137,9 +166,10 @@ async function addProxyRule() {
     );
     hideProxyModal();
     await loadProxyRules();
-    scrollToAndHighlight(proxyList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(proxyList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 
@@ -190,7 +220,8 @@ async function loadRewriteRules() {
   try {
     renderRewriteRules(await pywebview.api.get_rewrites());
   } catch (e) {
-    rewriteList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    rewriteList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addRewriteRule() {
@@ -202,9 +233,10 @@ async function addRewriteRule() {
     const newRule = await pywebview.api.add_rewrite(rewriteType);
     hideRewriteModal();
     await loadRewriteRules();
-    scrollToAndHighlight(rewriteList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(rewriteList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteRewriteRule(id) {
@@ -213,7 +245,8 @@ async function deleteRewriteRule(id) {
     await pywebview.api.delete_rewrite(id);
     await loadRewriteRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -232,16 +265,18 @@ async function loadScriptRules() {
   try {
     renderScriptRules(await pywebview.api.get_scripts());
   } catch (e) {
-    scriptList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    scriptList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addScriptRule() {
   try {
     const newRule = await pywebview.api.add_script();
     await loadScriptRules();
-    scrollToAndHighlight(scriptList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(scriptList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteScriptRule(id) {
@@ -250,7 +285,8 @@ async function deleteScriptRule(id) {
     await pywebview.api.delete_script(id);
     await loadScriptRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -269,16 +305,18 @@ async function loadBreakpointRules() {
   try {
     renderBreakpointRules(await pywebview.api.get_breakpoints());
   } catch (e) {
-    breakpointList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    breakpointList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addBreakpointRule() {
   try {
     const newRule = await pywebview.api.add_breakpoint();
     await loadBreakpointRules();
-    scrollToAndHighlight(breakpointList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(breakpointList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteBreakpointRule(id) {
@@ -287,7 +325,8 @@ async function deleteBreakpointRule(id) {
     await pywebview.api.delete_breakpoint(id);
     await loadBreakpointRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -306,16 +345,18 @@ async function loadGatewayRules() {
   try {
     renderGatewayRules(await pywebview.api.get_gateways());
   } catch (e) {
-    gatewayList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    gatewayList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addGatewayRule() {
   try {
     const newRule = await pywebview.api.add_gateway();
     await loadGatewayRules();
-    scrollToAndHighlight(gatewayList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(gatewayList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteGatewayRule(id) {
@@ -324,7 +365,8 @@ async function deleteGatewayRule(id) {
     await pywebview.api.delete_gateway(id);
     await loadGatewayRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -343,16 +385,18 @@ async function loadMirrorRules() {
   try {
     renderMirrorRules(await pywebview.api.get_mirrors());
   } catch (e) {
-    mirrorList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    mirrorList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addMirrorRule() {
   try {
     const newRule = await pywebview.api.add_mirror();
     await loadMirrorRules();
-    scrollToAndHighlight(mirrorList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(mirrorList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteMirrorRule(id) {
@@ -361,7 +405,8 @@ async function deleteMirrorRule(id) {
     await pywebview.api.delete_mirror(id);
     await loadMirrorRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -380,16 +425,18 @@ async function loadSecondaryProxyRules() {
   try {
     renderSecondaryProxyRules(await pywebview.api.get_secondary_proxies());
   } catch (e) {
-    secondaryProxyList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    secondaryProxyList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addSecondaryProxyRule() {
   try {
     const newRule = await pywebview.api.add_secondary_proxy();
     await loadSecondaryProxyRules();
-    scrollToAndHighlight(secondaryProxyList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(secondaryProxyList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteSecondaryProxyRule(id) {
@@ -398,7 +445,8 @@ async function deleteSecondaryProxyRule(id) {
     await pywebview.api.delete_secondary_proxy(id);
     await loadSecondaryProxyRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -417,16 +465,18 @@ async function loadReverseProxyRules() {
   try {
     renderReverseProxyRules(await pywebview.api.get_reverse_proxies());
   } catch (e) {
-    reverseProxyList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    reverseProxyList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addReverseProxyRule() {
   try {
     const newRule = await pywebview.api.add_reverse_proxy();
     await loadReverseProxyRules();
-    scrollToAndHighlight(reverseProxyList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(reverseProxyList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteReverseProxyRule(id) {
@@ -435,7 +485,8 @@ async function deleteReverseProxyRule(id) {
     await pywebview.api.delete_reverse_proxy(id);
     await loadReverseProxyRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -454,16 +505,18 @@ async function loadReportServerRules() {
   try {
     renderReportServerRules(await pywebview.api.get_report_servers());
   } catch (e) {
-    reportServerList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    reportServerList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addReportServerRule() {
   try {
     const newRule = await pywebview.api.add_report_server();
     await loadReportServerRules();
-    scrollToAndHighlight(reportServerList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(reportServerList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteReportServerRule(id) {
@@ -472,7 +525,8 @@ async function deleteReportServerRule(id) {
     await pywebview.api.delete_report_server(id);
     await loadReportServerRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -491,16 +545,18 @@ async function loadNetworkConditionRules() {
   try {
     renderNetworkConditionRules(await pywebview.api.get_network_conditions());
   } catch (e) {
-    networkConditionList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    networkConditionList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addNetworkConditionRule() {
   try {
     const newRule = await pywebview.api.add_network_condition();
     await loadNetworkConditionRules();
-    scrollToAndHighlight(networkConditionList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(networkConditionList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteNetworkConditionRule(id) {
@@ -509,7 +565,8 @@ async function deleteNetworkConditionRule(id) {
     await pywebview.api.delete_network_condition(id);
     await loadNetworkConditionRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -528,16 +585,18 @@ async function loadCaptureFilterRules() {
   try {
     renderCaptureFilterRules(await pywebview.api.get_capture_filters());
   } catch (e) {
-    captureFilterList.innerHTML = '<p class="empty">加载失败</p>';
+    console.error("加载失败:", e);
+    captureFilterList.innerHTML = `<p class="empty">加载失败: ${escapeHtml(formatError(e))}</p>`;
   }
 }
 async function addCaptureFilterRule() {
   try {
     const newRule = await pywebview.api.add_capture_filter();
     await loadCaptureFilterRules();
-    scrollToAndHighlight(captureFilterList, newRule.id);
+    if (newRule && newRule.id) scrollToAndHighlight(captureFilterList, newRule.id);
   } catch (e) {
-    alert("添加失败");
+    console.error("添加失败:", e);
+    alert("添加失败: " + formatError(e));
   }
 }
 async function deleteCaptureFilterRule(id) {
@@ -546,7 +605,8 @@ async function deleteCaptureFilterRule(id) {
     await pywebview.api.delete_capture_filter(id);
     await loadCaptureFilterRules();
   } catch (e) {
-    alert("删除失败");
+    console.error("删除失败:", e);
+    alert("删除失败: " + formatError(e));
   }
 }
 
@@ -599,8 +659,10 @@ async function checkConfigAndSetup(btnId, listId, configCheckFn, loadFn) {
     loadFn();
     return true;
   } catch (e) {
-    loadFn();
-    return true;
+    console.error(`配置检测失败 (${listId}):`, e);
+    const list = document.getElementById(listId);
+    list.innerHTML = `<p class="empty">配置检测失败: ${escapeHtml(formatError(e))}</p>`;
+    return false;
   }
 }
 
@@ -728,12 +790,10 @@ async function restartReqableApp() {
   btnRestartReqable.disabled = true;
   btnRestartReqable.textContent = "重启中...";
   try {
-    const result = await pywebview.api.restart_reqable();
-    if (!result) {
-      alert("重启失败：找不到 restart.bat 文件");
-    }
+    await pywebview.api.restart_reqable();
   } catch (e) {
-    alert("重启失败: " + e);
+    console.error("重启失败:", e);
+    alert("重启失败: " + formatError(e));
   }
   btnRestartReqable.disabled = false;
   btnRestartReqable.textContent = "重启 Reqable";

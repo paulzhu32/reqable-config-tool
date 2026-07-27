@@ -4,7 +4,9 @@
 配置文件路径: %APPDATA%\\Reqable\\config\\capture_filter
 """
 import os
-import json
+
+from .config_io import read_json_config, write_json_config
+from .errors import ConfigError
 
 
 CONFIG_DIR = os.path.join(os.environ.get("APPDATA", ""), "Reqable", "config")
@@ -25,29 +27,24 @@ def get_capture_filters():
 
     Returns:
         list: 配置列表，每项包含 id, name, condition_count。
+
+    Raises:
+        ConfigError: 配置文件读取或解析失败。
     """
-    if not config_exists():
-        return []
-    
-    try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        
-        filters = data.get("searchFilters", [])
-        result = []
-        for i, item in enumerate(filters):
-            name = item.get("name", "未命名")
-            options = item.get("options", {})
-            options_list = options.get("options", [])
-            condition_count = len(options_list)
-            result.append({
-                "id": str(i),
-                "name": name,
-                "condition_count": condition_count
-            })
-        return result
-    except Exception:
-        return []
+    data = read_json_config(CONFIG_FILE, {"searchFilters": []})
+
+    filters = data.get("searchFilters", [])
+    result = []
+    for i, item in enumerate(filters):
+        name = item.get("name", "未命名")
+        options = item.get("options", {})
+        options_list = options.get("options", [])
+        result.append({
+            "id": str(i),
+            "name": name,
+            "condition_count": len(options_list)
+        })
+    return result
 
 
 def add_capture_filter():
@@ -57,50 +54,44 @@ def add_capture_filter():
 
     Returns:
         dict: 新增的配置项，包含 id, name, condition_count。
+
+    Raises:
+        ConfigError: 配置文件不存在，或读写失败。
     """
     if not config_exists():
-        return None
-    
-    try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        
-        # 新增配置模板
-        new_filter = {
-            "name": "多条件搜索",
-            "options": {
-                "options": [
-                    {
-                        "type": "all",
-                        "payload": {
-                            "keyword": "",
-                            "caseSensitive": False,
-                            "deepSearch": False,
-                            "matchType": "contains"
-                        },
-                        "isEnabled": False
-                    } for _ in range(10)
-                ],
-                "logic": 0
-            }
+        raise ConfigError(
+            f"配置文件不存在: {CONFIG_FILE}，请先在 Reqable 中手动添加一次该配置"
+        )
+
+    data = read_json_config(CONFIG_FILE, {"searchFilters": []})
+
+    new_filter = {
+        "name": "多条件搜索",
+        "options": {
+            "options": [
+                {
+                    "type": "all",
+                    "payload": {
+                        "keyword": "",
+                        "caseSensitive": False,
+                        "deepSearch": False,
+                        "matchType": "contains"
+                    },
+                    "isEnabled": False
+                } for _ in range(10)
+            ],
+            "logic": 0
         }
-        
-        if "searchFilters" not in data:
-            data["searchFilters"] = []
-        
-        data["searchFilters"].append(new_filter)
-        
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        
-        new_id = str(len(data["searchFilters"]) - 1)
-        return {
-            "id": new_id,
-            "name": new_filter["name"],
-            "condition_count": 10
-        }
-    except Exception:
-        return None
+    }
+
+    data.setdefault("searchFilters", []).append(new_filter)
+    write_json_config(CONFIG_FILE, data)
+
+    return {
+        "id": str(len(data["searchFilters"]) - 1),
+        "name": new_filter["name"],
+        "condition_count": 10
+    }
 
 
 def delete_capture_filter(filter_id):
@@ -110,27 +101,27 @@ def delete_capture_filter(filter_id):
         filter_id (str): 配置 ID。
 
     Returns:
-        bool: 成功返回 True，否则返回 False。
+        bool: 成功返回 True，指定配置不存在返回 False。
+
+    Raises:
+        ConfigError: 配置 ID 非法，或配置文件读写失败。
     """
     if not config_exists():
         return False
-    
+
+    data = read_json_config(CONFIG_FILE, {"searchFilters": []})
+
+    filters = data.get("searchFilters", [])
     try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        
-        filters = data.get("searchFilters", [])
         idx = int(filter_id)
-        
-        if idx < 0 or idx >= len(filters):
-            return False
-        
-        filters.pop(idx)
-        data["searchFilters"] = filters
-        
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        
-        return True
-    except Exception:
+    except (TypeError, ValueError) as error:
+        raise ConfigError(f"非法的配置 ID: {filter_id}") from error
+
+    if idx < 0 or idx >= len(filters):
         return False
+
+    filters.pop(idx)
+    data["searchFilters"] = filters
+    write_json_config(CONFIG_FILE, data)
+
+    return True

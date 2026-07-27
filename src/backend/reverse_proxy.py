@@ -2,9 +2,10 @@
 
 该模块负责读取、修改反向代理配置文件。
 """
-import json
 import uuid
 import os
+
+from .config_io import read_json_config, write_json_config
 
 
 def get_config_path():
@@ -33,11 +34,7 @@ def read_config():
     Returns:
         dict: 配置内容。
     """
-    config_path = get_config_path()
-    if not os.path.exists(config_path):
-        return {"isEnabled": False, "proxies": []}
-    with open(config_path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return read_json_config(get_config_path(), {"isEnabled": False, "proxies": []})
 
 
 def write_config(config):
@@ -46,12 +43,7 @@ def write_config(config):
     Args:
         config (dict): 配置内容。
     """
-    config_path = get_config_path()
-    config_dir = os.path.dirname(config_path)
-    if not os.path.exists(config_dir):
-        os.makedirs(config_dir)
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(config, f, indent=2, ensure_ascii=False)
+    write_json_config(get_config_path(), config)
 
 
 def get_reverse_proxies():
