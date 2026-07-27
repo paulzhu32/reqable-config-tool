@@ -10,4 +10,5 @@ from .secondary_proxy import get_secondary_proxies, add_secondary_proxy, delete_
 from .reverse_proxy import get_reverse_proxies, add_reverse_proxy, delete_reverse_proxy, config_exists as reverse_proxy_config_exists
 from .report_server import get_report_servers, add_report_server, delete_report_server, config_exists as report_server_config_exists
 from .network_condition import get_network_conditions, add_network_condition, delete_network_condition, config_exists as network_condition_config_exists
+from .capture_filter import get_capture_filters, add_capture_filter, delete_capture_filter, config_exists as capture_filter_config_exists
 

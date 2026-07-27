@@ -1,6 +1,4 @@
 ﻿/** Reqable 配置修改工具 - 前端脚本 */
-const proxyList = document.getElementById("proxy-list");
-const btnAddProxy = document.getElementById("btn-add-proxy");
 const modalProxy = document.getElementById("modal-proxy");
 const modalProxyClose = document.getElementById("modal-proxy-close");
 const btnProxyCancel = document.getElementById("btn-proxy-cancel");
@@ -8,38 +6,14 @@ const btnProxyConfirm = document.getElementById("btn-proxy-confirm");
 const inputName = document.getElementById("input-name");
 const inputDomains = document.getElementById("input-domains");
 const inputSilent = document.getElementById("input-silent");
-const rewriteList = document.getElementById("rewrite-list");
-const btnAddRewrite = document.getElementById("btn-add-rewrite");
 const modalRewrite = document.getElementById("modal-rewrite");
 const modalRewriteClose = document.getElementById("modal-rewrite-close");
 const btnRewriteCancel = document.getElementById("btn-rewrite-cancel");
 const btnRewriteConfirm = document.getElementById("btn-rewrite-confirm");
-const scriptList = document.getElementById("script-list");
-const btnAddScript = document.getElementById("btn-add-script");
-const breakpointList = document.getElementById("breakpoint-list");
-const btnAddBreakpoint = document.getElementById("btn-add-breakpoint");
-const gatewayList = document.getElementById("gateway-list");
-const btnAddGateway = document.getElementById("btn-add-gateway");
-const mirrorList = document.getElementById("mirror-list");
-const btnAddMirror = document.getElementById("btn-add-mirror");
-const secondaryProxyList = document.getElementById("secondary-proxy-list");
-const btnAddSecondaryProxy = document.getElementById("btn-add-secondary-proxy");
-const reverseProxyList = document.getElementById("reverse-proxy-list");
-const btnAddReverseProxy = document.getElementById("btn-add-reverse-proxy");
-const reportServerList = document.getElementById("report-server-list");
-const btnAddReportServer = document.getElementById("btn-add-report-server");
-const networkConditionList = document.getElementById("network-condition-list");
-const btnAddNetworkCondition = document.getElementById(
-  "btn-add-network-condition",
-);
-const btnAddCaptureFilter = document.getElementById("btn-add-capture-filter");
-const captureFilterList = document.getElementById("capture-filter-list");
 /* 右上角按钮 */
 const btnRefreshConfig = document.getElementById("btn-refresh-config");
 const btnRestartReqable = document.getElementById("btn-restart-reqable");
 
-/* 存储检测到的 Reqable 进程路径 */
-let reqableProcessPath = null;
 const rewriteTypeNameMap = {
   0: "重定向URL",
   1: "替换请求",
@@ -47,6 +21,20 @@ const rewriteTypeNameMap = {
   3: "修改请求",
   4: "修改响应",
 };
+
+/** 展开规则列表所在的面板。
+
+    Args:
+        listEl: 规则列表容器元素。
+*/
+function expandPanel(listEl) {
+  const panel = listEl.closest(".panel");
+  if (!panel) return;
+  panel.setAttribute("data-collapsed", "false");
+  const collapseBtn = panel.querySelector(".btn-collapse");
+  if (collapseBtn) collapseBtn.title = "折叠";
+}
+
 /** 滚动到新增项并高亮一秒后恢复。
 
     Args:
@@ -56,9 +44,7 @@ const rewriteTypeNameMap = {
 function scrollToAndHighlight(listEl, ruleId) {
   const panel = listEl.closest(".panel");
   if (panel && panel.getAttribute("data-collapsed") === "true") {
-    panel.setAttribute("data-collapsed", "false");
-    const collapseBtn = panel.querySelector(".btn-collapse");
-    if (collapseBtn) collapseBtn.title = "折叠";
+    expandPanel(listEl);
   }
   const item = listEl.querySelector(`.rule-item[data-id="${ruleId}"]`);
   if (!item) return;
@@ -69,33 +55,105 @@ function scrollToAndHighlight(listEl, ruleId) {
   }, 1000);
 }
 
-function renderProxyRules(r) {
-  if (!r || r.length === 0) {
-    proxyList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
+/** 创建一个配置区块，统一处理列表渲染、加载、新增与删除。
+
+    Args:
+        options.listId: 规则列表容器元素 ID。
+        options.addBtnId: 新增按钮元素 ID。
+        options.api: 后端接口名称，包含 exists/get/add/del。
+        options.details: 渲染规则详情的函数，返回 HTML 片段。
+        options.onAdd: 可选，点击新增按钮时的自定义处理（如弹窗）。
+
+    Returns:
+        object: 包含 load、add、setup 方法的区块对象。
+*/
+function createRuleSection(options) {
+  const listEl = document.getElementById(options.listId);
+  const addBtnEl = document.getElementById(options.addBtnId);
+  const details = options.details || (() => "");
+
+  function render(rules) {
+    if (!rules || rules.length === 0) {
+      listEl.innerHTML = '<p class="empty">暂无规则</p>';
+      return;
+    }
+    listEl.innerHTML = rules
+      .map(
+        (rule) =>
+          `<div class="rule-item" data-id="${rule.id}"><div class="rule-info"><div class="rule-name">${rule.name || "未命名"}</div>${details(rule)}</div><div class="rule-actions"><button class="btn btn-danger btn-small" data-action="delete">删除</button></div></div>`,
+      )
+      .join("");
   }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">${r2.domains.join(", ")}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteProxyRule('${r2.id}')">删除</button></div></div>`;
+
+  async function load() {
+    try {
+      render(await pywebview.api[options.api.get]());
+    } catch (e) {
+      listEl.innerHTML = '<p class="empty">加载失败</p>';
+    }
+  }
+
+  /** 新增一条规则。
+
+      Args:
+          createRule: 可选，自定义的新增逻辑，需返回新规则。
+  */
+  async function add(createRule) {
+    try {
+      const newRule = createRule
+        ? await createRule()
+        : await pywebview.api[options.api.add]();
+      await load();
+      scrollToAndHighlight(listEl, newRule.id);
+    } catch (e) {
+      alert("添加失败");
+    }
+  }
+
+  async function remove(ruleId) {
+    if (!confirm("确定删除?")) return;
+    try {
+      await pywebview.api[options.api.del](ruleId);
+      await load();
+    } catch (e) {
+      alert("删除失败");
+    }
+  }
+
+  /** 检测配置文件是否存在，存在则加载列表，否则禁用新增按钮。 */
+  async function setup() {
+    try {
+      const exists = await pywebview.api[options.api.exists]();
+      if (!exists) {
+        expandPanel(listEl);
+        addBtnEl.disabled = true;
+        addBtnEl.title = "请先在 Reqable 中手动添加一次该配置";
+        addBtnEl.classList.add("btn-disabled");
+        listEl.innerHTML =
+          '<p class="empty">配置文件不存在，请先在 Reqable 中手动添加一次该配置</p>';
+        return false;
+      }
+    } catch (e) {
+      await load();
+      return true;
+    }
+    await load();
+    return true;
+  }
+
+  listEl.addEventListener("click", function (event) {
+    const deleteBtn = event.target.closest('[data-action="delete"]');
+    if (!deleteBtn) return;
+    remove(deleteBtn.closest(".rule-item").dataset.id);
   });
-  proxyList.innerHTML = h;
+  addBtnEl.addEventListener(
+    "click",
+    options.onAdd ? options.onAdd : () => add(),
+  );
+
+  return { load, add, setup };
 }
-async function loadProxyRules() {
-  try {
-    renderProxyRules(await pywebview.api.get_proxyings());
-  } catch (e) {
-    proxyList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function deleteProxyRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_proxying(id);
-    await loadProxyRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
+
 function showProxyModal() {
   modalProxy.classList.add("show");
   inputName.value = "";
@@ -104,43 +162,19 @@ function showProxyModal() {
   document.querySelector('input[name="mode"][value="0"]').checked = true;
   inputName.focus();
 }
+
 function hideProxyModal() {
   modalProxy.classList.remove("show");
 }
 
 function showRewriteModal() {
   modalRewrite.classList.add("show");
-  document.querySelector('input[name="rewrite-type"][value="0"]').checked = true;
+  document.querySelector('input[name="rewrite-type"][value="0"]').checked =
+    true;
 }
 
 function hideRewriteModal() {
   modalRewrite.classList.remove("show");
-}
-async function addProxyRule() {
-  const n = inputName.value.trim(),
-    d = inputDomains.value.trim(),
-    m = parseInt(document.querySelector('input[name="mode"]:checked').value),
-    s = inputSilent.checked;
-  if (!d) {
-    alert("请输入域名");
-    return;
-  }
-  try {
-    const newRule = await pywebview.api.add_proxying(
-      n,
-      d
-        .split(",")
-        .map((x) => x.trim())
-        .filter((x) => x),
-      m,
-      s,
-    );
-    hideProxyModal();
-    await loadProxyRules();
-    scrollToAndHighlight(proxyList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
 }
 
 function getRewriteTypeName(rule) {
@@ -165,408 +199,202 @@ function getRewriteDetail(rule) {
     return `响应模板: 状态码 ${code}`;
   }
   if (rewriteType === 3 || rewriteType === 4) {
-    const modifyCount = Array.isArray(action.modifies) ? action.modifies.length : 0;
+    const modifyCount = Array.isArray(action.modifies)
+      ? action.modifies.length
+      : 0;
     return `修改项: ${modifyCount} 条`;
   }
 
   return "未识别的重写方式";
 }
 
-function renderRewriteRules(r) {
-  if (!r || r.length === 0) {
-    rewriteList.innerHTML = '<p class="empty">暂无规则</p>';
+function renderRewriteDetails(rule) {
+  const method = rule.method || "全部方法";
+  const wildcardText = rule.wildcard ? "通配" : "精准";
+  const enabledText = rule.isEnabled ? "已启用" : "未启用";
+  const tagClass = rule.isEnabled ? "tag-enabled" : "tag-disabled";
+  return `<div class="rule-meta">类型: ${getRewriteTypeName(rule)} | 方法: ${method} | 匹配: ${wildcardText}</div><div class="rule-url">目标: ${rule.url}</div><div class="rule-redirect">${getRewriteDetail(rule)}</div><div class="rule-tags"><span class="tag ${tagClass}">${enabledText}</span></div>`;
+}
+
+const sections = [
+  createRuleSection({
+    listId: "proxy-list",
+    addBtnId: "btn-add-proxy",
+    api: {
+      exists: "ssl_proxy_config_exists",
+      get: "get_proxyings",
+      add: "add_proxying",
+      del: "delete_proxying",
+    },
+    details: (rule) => `<div class="rule-url">${rule.domains.join(", ")}</div>`,
+    onAdd: showProxyModal,
+  }),
+  createRuleSection({
+    listId: "rewrite-list",
+    addBtnId: "btn-add-rewrite",
+    api: {
+      exists: "rewrite_config_exists",
+      get: "get_rewrites",
+      add: "add_rewrite",
+      del: "delete_rewrite",
+    },
+    details: renderRewriteDetails,
+    onAdd: showRewriteModal,
+  }),
+  createRuleSection({
+    listId: "script-list",
+    addBtnId: "btn-add-script",
+    api: {
+      exists: "script_config_exists",
+      get: "get_scripts",
+      add: "add_script",
+      del: "delete_script",
+    },
+    details: (rule) => `<div class="rule-url">路径: ${rule.url}</div>`,
+  }),
+  createRuleSection({
+    listId: "breakpoint-list",
+    addBtnId: "btn-add-breakpoint",
+    api: {
+      exists: "breakpoint_config_exists",
+      get: "get_breakpoints",
+      add: "add_breakpoint",
+      del: "delete_breakpoint",
+    },
+    details: (rule) => `<div class="rule-url">URL: ${rule.url}</div>`,
+  }),
+  createRuleSection({
+    listId: "gateway-list",
+    addBtnId: "btn-add-gateway",
+    api: {
+      exists: "gateway_config_exists",
+      get: "get_gateways",
+      add: "add_gateway",
+      del: "delete_gateway",
+    },
+    details: (rule) => `<div class="rule-url">URL: ${rule.url}</div>`,
+  }),
+  createRuleSection({
+    listId: "mirror-list",
+    addBtnId: "btn-add-mirror",
+    api: {
+      exists: "mirror_config_exists",
+      get: "get_mirrors",
+      add: "add_mirror",
+      del: "delete_mirror",
+    },
+    details: (rule) =>
+      `<div class="rule-url">模式: ${rule.pattern}</div><div class="rule-redirect">替换: ${rule.replacement}</div>`,
+  }),
+  createRuleSection({
+    listId: "secondary-proxy-list",
+    addBtnId: "btn-add-secondary-proxy",
+    api: {
+      exists: "secondary_proxy_config_exists",
+      get: "get_secondary_proxies",
+      add: "add_secondary_proxy",
+      del: "delete_secondary_proxy",
+    },
+    details: (rule) => `<div class="rule-url">${rule.host}:${rule.port}</div>`,
+  }),
+  createRuleSection({
+    listId: "reverse-proxy-list",
+    addBtnId: "btn-add-reverse-proxy",
+    api: {
+      exists: "reverse_proxy_config_exists",
+      get: "get_reverse_proxies",
+      add: "add_reverse_proxy",
+      del: "delete_reverse_proxy",
+    },
+    details: (rule) =>
+      `<div class="rule-url">本地端口: ${rule.localPort}</div><div class="rule-redirect">代理: ${rule.remoteHost}:${rule.remotePort}</div>`,
+  }),
+  createRuleSection({
+    listId: "report-server-list",
+    addBtnId: "btn-add-report-server",
+    api: {
+      exists: "report_server_config_exists",
+      get: "get_report_servers",
+      add: "add_report_server",
+      del: "delete_report_server",
+    },
+    details: (rule) =>
+      `<div class="rule-url">目标: ${rule.pattern}</div><div class="rule-redirect">URL: ${rule.url}</div>`,
+  }),
+  createRuleSection({
+    listId: "network-condition-list",
+    addBtnId: "btn-add-network-condition",
+    api: {
+      exists: "network_condition_config_exists",
+      get: "get_network_conditions",
+      add: "add_network_condition",
+      del: "delete_network_condition",
+    },
+    details: (rule) => `<div class="rule-url">端点: ${rule.endpoint}</div>`,
+  }),
+  createRuleSection({
+    listId: "capture-filter-list",
+    addBtnId: "btn-add-capture-filter",
+    api: {
+      exists: "capture_filter_config_exists",
+      get: "get_capture_filters",
+      add: "add_capture_filter",
+      del: "delete_capture_filter",
+    },
+    details: (rule) =>
+      `<div class="rule-url">搜索条件: ${rule.condition_count} 条</div>`,
+  }),
+];
+
+const proxySection = sections[0];
+const rewriteSection = sections[1];
+
+/** 从弹窗读取参数并新增 SSL 代理规则。 */
+async function addProxyRule() {
+  const name = inputName.value.trim();
+  const domains = inputDomains.value.trim();
+  const mode = parseInt(
+    document.querySelector('input[name="mode"]:checked').value,
+  );
+  const silent = inputSilent.checked;
+  if (!domains) {
+    alert("请输入域名");
     return;
   }
-  let h = "";
-  r.forEach((r2) => {
-    const method = r2.method || "全部方法";
-    const wildcardText = r2.wildcard ? "通配" : "精准";
-    const enabledText = r2.isEnabled ? "已启用" : "未启用";
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-meta">类型: ${getRewriteTypeName(r2)} | 方法: ${method} | 匹配: ${wildcardText}</div><div class="rule-url">目标: ${r2.url}</div><div class="rule-redirect">${getRewriteDetail(r2)}</div><div class="rule-tags"><span class="tag ${r2.isEnabled ? "tag-enabled" : "tag-disabled"}">${enabledText}</span></div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteRewriteRule('${r2.id}')">删除</button></div></div>`;
+  await proxySection.add(async () => {
+    const newRule = await pywebview.api.add_proxying(
+      name,
+      domains
+        .split(",")
+        .map((x) => x.trim())
+        .filter((x) => x),
+      mode,
+      silent,
+    );
+    hideProxyModal();
+    return newRule;
   });
-  rewriteList.innerHTML = h;
 }
-async function loadRewriteRules() {
-  try {
-    renderRewriteRules(await pywebview.api.get_rewrites());
-  } catch (e) {
-    rewriteList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
+
+/** 从弹窗读取重写方式并新增重写规则。 */
 async function addRewriteRule() {
-  try {
+  await rewriteSection.add(async () => {
     const rewriteType = parseInt(
       document.querySelector('input[name="rewrite-type"]:checked').value,
       10,
     );
     const newRule = await pywebview.api.add_rewrite(rewriteType);
     hideRewriteModal();
-    await loadRewriteRules();
-    scrollToAndHighlight(rewriteList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteRewriteRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_rewrite(id);
-    await loadRewriteRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-function renderScriptRules(r) {
-  if (!r || r.length === 0) {
-    scriptList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">路径: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteScriptRule('${r2.id}')">删除</button></div></div>`;
+    return newRule;
   });
-  scriptList.innerHTML = h;
-}
-async function loadScriptRules() {
-  try {
-    renderScriptRules(await pywebview.api.get_scripts());
-  } catch (e) {
-    scriptList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addScriptRule() {
-  try {
-    const newRule = await pywebview.api.add_script();
-    await loadScriptRules();
-    scrollToAndHighlight(scriptList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteScriptRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_script(id);
-    await loadScriptRules();
-  } catch (e) {
-    alert("删除失败");
-  }
 }
 
-function renderBreakpointRules(r) {
-  if (!r || r.length === 0) {
-    breakpointList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">URL: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteBreakpointRule('${r2.id}')">删除</button></div></div>`;
-  });
-  breakpointList.innerHTML = h;
-}
-async function loadBreakpointRules() {
-  try {
-    renderBreakpointRules(await pywebview.api.get_breakpoints());
-  } catch (e) {
-    breakpointList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addBreakpointRule() {
-  try {
-    const newRule = await pywebview.api.add_breakpoint();
-    await loadBreakpointRules();
-    scrollToAndHighlight(breakpointList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteBreakpointRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_breakpoint(id);
-    await loadBreakpointRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-function renderGatewayRules(r) {
-  if (!r || r.length === 0) {
-    gatewayList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">URL: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteGatewayRule('${r2.id}')">删除</button></div></div>`;
-  });
-  gatewayList.innerHTML = h;
-}
-async function loadGatewayRules() {
-  try {
-    renderGatewayRules(await pywebview.api.get_gateways());
-  } catch (e) {
-    gatewayList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addGatewayRule() {
-  try {
-    const newRule = await pywebview.api.add_gateway();
-    await loadGatewayRules();
-    scrollToAndHighlight(gatewayList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteGatewayRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_gateway(id);
-    await loadGatewayRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-function renderMirrorRules(r) {
-  if (!r || r.length === 0) {
-    mirrorList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">模式: ${r2.pattern}</div><div class="rule-redirect">替换: ${r2.replacement}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteMirrorRule('${r2.id}')">删除</button></div></div>`;
-  });
-  mirrorList.innerHTML = h;
-}
-async function loadMirrorRules() {
-  try {
-    renderMirrorRules(await pywebview.api.get_mirrors());
-  } catch (e) {
-    mirrorList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addMirrorRule() {
-  try {
-    const newRule = await pywebview.api.add_mirror();
-    await loadMirrorRules();
-    scrollToAndHighlight(mirrorList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteMirrorRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_mirror(id);
-    await loadMirrorRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-function renderSecondaryProxyRules(r) {
-  if (!r || r.length === 0) {
-    secondaryProxyList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">${r2.host}:${r2.port}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteSecondaryProxyRule('${r2.id}')">删除</button></div></div>`;
-  });
-  secondaryProxyList.innerHTML = h;
-}
-async function loadSecondaryProxyRules() {
-  try {
-    renderSecondaryProxyRules(await pywebview.api.get_secondary_proxies());
-  } catch (e) {
-    secondaryProxyList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addSecondaryProxyRule() {
-  try {
-    const newRule = await pywebview.api.add_secondary_proxy();
-    await loadSecondaryProxyRules();
-    scrollToAndHighlight(secondaryProxyList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteSecondaryProxyRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_secondary_proxy(id);
-    await loadSecondaryProxyRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-function renderReverseProxyRules(r) {
-  if (!r || r.length === 0) {
-    reverseProxyList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">本地端口: ${r2.localPort}</div><div class="rule-redirect">代理: ${r2.remoteHost}:${r2.remotePort}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteReverseProxyRule('${r2.id}')">删除</button></div></div>`;
-  });
-  reverseProxyList.innerHTML = h;
-}
-async function loadReverseProxyRules() {
-  try {
-    renderReverseProxyRules(await pywebview.api.get_reverse_proxies());
-  } catch (e) {
-    reverseProxyList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addReverseProxyRule() {
-  try {
-    const newRule = await pywebview.api.add_reverse_proxy();
-    await loadReverseProxyRules();
-    scrollToAndHighlight(reverseProxyList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteReverseProxyRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_reverse_proxy(id);
-    await loadReverseProxyRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-function renderReportServerRules(r) {
-  if (!r || r.length === 0) {
-    reportServerList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">目标: ${r2.pattern}</div><div class="rule-redirect">URL: ${r2.url}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteReportServerRule('${r2.id}')">删除</button></div></div>`;
-  });
-  reportServerList.innerHTML = h;
-}
-async function loadReportServerRules() {
-  try {
-    renderReportServerRules(await pywebview.api.get_report_servers());
-  } catch (e) {
-    reportServerList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addReportServerRule() {
-  try {
-    const newRule = await pywebview.api.add_report_server();
-    await loadReportServerRules();
-    scrollToAndHighlight(reportServerList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteReportServerRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_report_server(id);
-    await loadReportServerRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-function renderNetworkConditionRules(r) {
-  if (!r || r.length === 0) {
-    networkConditionList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">端点: ${r2.endpoint}</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteNetworkConditionRule('${r2.id}')">删除</button></div></div>`;
-  });
-  networkConditionList.innerHTML = h;
-}
-async function loadNetworkConditionRules() {
-  try {
-    renderNetworkConditionRules(await pywebview.api.get_network_conditions());
-  } catch (e) {
-    networkConditionList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addNetworkConditionRule() {
-  try {
-    const newRule = await pywebview.api.add_network_condition();
-    await loadNetworkConditionRules();
-    scrollToAndHighlight(networkConditionList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteNetworkConditionRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_network_condition(id);
-    await loadNetworkConditionRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-function renderCaptureFilterRules(r) {
-  if (!r || r.length === 0) {
-    captureFilterList.innerHTML = '<p class="empty">暂无规则</p>';
-    return;
-  }
-  let h = "";
-  r.forEach((r2) => {
-    h += `<div class="rule-item" data-id="${r2.id}"><div class="rule-info"><div class="rule-name">${r2.name || "未命名"}</div><div class="rule-url">搜索条件: ${r2.condition_count} 条</div></div><div class="rule-actions"><button class="btn btn-danger btn-small" onclick="deleteCaptureFilterRule('${r2.id}')">删除</button></div></div>`;
-  });
-  captureFilterList.innerHTML = h;
-}
-async function loadCaptureFilterRules() {
-  try {
-    renderCaptureFilterRules(await pywebview.api.get_capture_filters());
-  } catch (e) {
-    captureFilterList.innerHTML = '<p class="empty">加载失败</p>';
-  }
-}
-async function addCaptureFilterRule() {
-  try {
-    const newRule = await pywebview.api.add_capture_filter();
-    await loadCaptureFilterRules();
-    scrollToAndHighlight(captureFilterList, newRule.id);
-  } catch (e) {
-    alert("添加失败");
-  }
-}
-async function deleteCaptureFilterRule(id) {
-  if (!confirm("确定删除?")) return;
-  try {
-    await pywebview.api.delete_capture_filter(id);
-    await loadCaptureFilterRules();
-  } catch (e) {
-    alert("删除失败");
-  }
-}
-
-btnAddProxy.addEventListener("click", showProxyModal);
 modalProxyClose.addEventListener("click", hideProxyModal);
 btnProxyCancel.addEventListener("click", hideProxyModal);
 btnProxyConfirm.addEventListener("click", addProxyRule);
-btnAddRewrite.addEventListener("click", showRewriteModal);
 modalRewriteClose.addEventListener("click", hideRewriteModal);
 btnRewriteCancel.addEventListener("click", hideRewriteModal);
 btnRewriteConfirm.addEventListener("click", addRewriteRule);
-btnAddScript.addEventListener("click", addScriptRule);
-btnAddBreakpoint.addEventListener("click", addBreakpointRule);
-btnAddGateway.addEventListener("click", addGatewayRule);
-btnAddMirror.addEventListener("click", addMirrorRule);
-btnAddSecondaryProxy.addEventListener("click", addSecondaryProxyRule);
-btnAddReverseProxy.addEventListener("click", addReverseProxyRule);
-btnAddReportServer.addEventListener("click", addReportServerRule);
-btnAddNetworkCondition.addEventListener("click", addNetworkConditionRule);
-btnAddCaptureFilter.addEventListener("click", addCaptureFilterRule);
 modalProxy.addEventListener("click", function (e) {
   if (e.target === modalProxy) hideProxyModal();
 });
@@ -577,101 +405,10 @@ document.addEventListener("DOMContentLoaded", function () {
   console.log("Reqable Config Tool 已启动");
 });
 
-async function checkConfigAndSetup(btnId, listId, configCheckFn, loadFn) {
-  try {
-    const exists = await configCheckFn();
-    if (!exists) {
-      const btn = document.getElementById(btnId);
-      const list = document.getElementById(listId);
-      const panel = list.closest(".panel");
-      if (panel) {
-        panel.setAttribute("data-collapsed", "false");
-        const collapseBtn = panel.querySelector(".btn-collapse");
-        if (collapseBtn) collapseBtn.title = "折叠";
-      }
-      btn.disabled = true;
-      btn.title = "请先在 Reqable 中手动添加一次该配置";
-      btn.classList.add("btn-disabled");
-      list.innerHTML =
-        '<p class="empty">配置文件不存在，请先在 Reqable 中手动添加一次该配置</p>';
-      return false;
-    }
-    loadFn();
-    return true;
-  } catch (e) {
-    loadFn();
-    return true;
-  }
-}
-
 window.addEventListener("pywebviewready", async function () {
-  // 检测 Reqable 进程状态
-  await checkConfigAndSetup(
-    "btn-add-proxy",
-    "proxy-list",
-    pywebview.api.ssl_proxy_config_exists,
-    loadProxyRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-rewrite",
-    "rewrite-list",
-    pywebview.api.rewrite_config_exists,
-    loadRewriteRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-script",
-    "script-list",
-    pywebview.api.script_config_exists,
-    loadScriptRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-breakpoint",
-    "breakpoint-list",
-    pywebview.api.breakpoint_config_exists,
-    loadBreakpointRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-gateway",
-    "gateway-list",
-    pywebview.api.gateway_config_exists,
-    loadGatewayRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-mirror",
-    "mirror-list",
-    pywebview.api.mirror_config_exists,
-    loadMirrorRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-secondary-proxy",
-    "secondary-proxy-list",
-    pywebview.api.secondary_proxy_config_exists,
-    loadSecondaryProxyRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-reverse-proxy",
-    "reverse-proxy-list",
-    pywebview.api.reverse_proxy_config_exists,
-    loadReverseProxyRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-report-server",
-    "report-server-list",
-    pywebview.api.report_server_config_exists,
-    loadReportServerRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-network-condition",
-    "network-condition-list",
-    pywebview.api.network_condition_config_exists,
-    loadNetworkConditionRules,
-  );
-  await checkConfigAndSetup(
-    "btn-add-capture-filter",
-    "capture-filter-list",
-    pywebview.api.capture_filter_config_exists,
-    loadCaptureFilterRules,
-  );
+  for (const section of sections) {
+    await section.setup();
+  }
 });
 
 /* 折叠功能 */
@@ -698,18 +435,7 @@ async function refreshAllConfigs() {
   btnRefreshConfig.textContent = "刷新中...";
   try {
     await Promise.all([
-      loadProxyRules(),
-      loadRewriteRules(),
-      loadScriptRules(),
-      loadBreakpointRules(),
-      loadGatewayRules(),
-      loadMirrorRules(),
-      loadSecondaryProxyRules(),
-      loadReverseProxyRules(),
-      loadReportServerRules(),
-      loadNetworkConditionRules(),
-      loadCaptureFilterRules(),
-
+      ...sections.map((section) => section.load()),
       new Promise((resolve) => setTimeout(resolve, 500)),
     ]);
   } catch (e) {

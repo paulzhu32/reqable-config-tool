@@ -19,7 +19,7 @@ from backend.reverse_proxy import get_reverse_proxies, add_reverse_proxy, delete
 from backend.report_server import get_report_servers, add_report_server, delete_report_server, config_exists as report_server_exists
 from backend.network_condition import get_network_conditions, add_network_condition, delete_network_condition, config_exists as network_condition_exists
 from backend.capture_filter import get_capture_filters, add_capture_filter, delete_capture_filter, config_exists as capture_filter_exists
-from backend.utils import restart_reqable
+from backend.utils import check_reqable_installed, restart_reqable
 
 
 class Api:
@@ -119,17 +119,6 @@ class Api:
 def get_frontend_path():
     current_dir = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(current_dir, "frontend", "index.html")
-
-
-def check_reqable_installed():
-    """检查 Reqable 是否已安装。
-
-    Returns:
-        bool: 已安装返回 True，否则返回 False。
-    """
-    appdata = os.environ.get("APPDATA", "")
-    reqable_path = os.path.join(appdata, "Reqable")
-    return os.path.exists(reqable_path)
 
 
 def on_loaded():

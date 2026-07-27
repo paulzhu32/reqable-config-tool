@@ -2,9 +2,13 @@
 
 该模块负责读取、修改反向代理配置文件。
 """
-import json
-import uuid
-import os
+from .config_store import RuleConfigStore
+
+STORE = RuleConfigStore(
+    path_parts=("config", "capture_reverse_proxy"),
+    list_key="proxies",
+    empty_config={"isEnabled": False, "proxies": []},
+)
 
 
 def get_config_path():
@@ -13,10 +17,8 @@ def get_config_path():
     Returns:
         str: 配置文件的绝对路径。
     """
-    appdata = os.environ.get("APPDATA", "")
-    return os.path.join(
-        appdata, "Reqable", "config", "capture_reverse_proxy"
-    )
+    return STORE.get_config_path()
+
 
 def config_exists():
     """检测配置文件是否存在。
@@ -24,34 +26,7 @@ def config_exists():
     Returns:
         bool: 存在返回 True，否则返回 False。
     """
-    return os.path.exists(get_config_path())
-
-
-def read_config():
-    """读取反向代理配置文件。
-
-    Returns:
-        dict: 配置内容。
-    """
-    config_path = get_config_path()
-    if not os.path.exists(config_path):
-        return {"isEnabled": False, "proxies": []}
-    with open(config_path, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def write_config(config):
-    """写入反向代理配置文件。
-
-    Args:
-        config (dict): 配置内容。
-    """
-    config_path = get_config_path()
-    config_dir = os.path.dirname(config_path)
-    if not os.path.exists(config_dir):
-        os.makedirs(config_dir)
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(config, f, indent=2, ensure_ascii=False)
+    return STORE.config_exists()
 
 
 def get_reverse_proxies():
@@ -60,8 +35,7 @@ def get_reverse_proxies():
     Returns:
         list: proxies 列表。
     """
-    config = read_config()
-    return config.get("proxies", [])
+    return STORE.get_rules()
 
 
 def add_reverse_proxy():
@@ -70,9 +44,7 @@ def add_reverse_proxy():
     Returns:
         dict: 新增的规则。
     """
-    config = read_config()
-    new_rule = {
-        "id": str(uuid.uuid4()),
+    return STORE.add_rule({
         "name": "Reqable Config Tool",
         "localPort": 9101,
         "remoteHost": "127.0.0.1",
@@ -80,11 +52,8 @@ def add_reverse_proxy():
         "security": True,
         "preserveHost": False,
         "isEnabled": False,
-        "status": 0
-    }
-    config.setdefault("proxies", []).append(new_rule)
-    write_config(config)
-    return new_rule
+        "status": 0,
+    })
 
 
 def delete_reverse_proxy(rule_id):
@@ -96,11 +65,4 @@ def delete_reverse_proxy(rule_id):
     Returns:
         bool: 删除成功返回 True，未找到返回 False。
     """
-    config = read_config()
-    proxies = config.get("proxies", [])
-    for i, rule in enumerate(proxies):
-        if rule.get("id") == rule_id:
-            proxies.pop(i)
-            write_config(config)
-            return True
-    return False
+    return STORE.delete_rule(rule_id)

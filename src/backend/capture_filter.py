@@ -1,14 +1,15 @@
-﻿"""Reqable 配置修改工具 - 多条件搜索配置模块
+"""Reqable 配置修改工具 - 多条件搜索配置模块
 
 该模块负责管理 capture_filter 配置文件。
 配置文件路径: %APPDATA%\\Reqable\\config\\capture_filter
 """
 import os
-import json
 
+from .config_store import get_reqable_path, read_json, write_json
 
-CONFIG_DIR = os.path.join(os.environ.get("APPDATA", ""), "Reqable", "config")
-CONFIG_FILE = os.path.join(CONFIG_DIR, "capture_filter")
+CONFIG_FILE = get_reqable_path("config", "capture_filter")
+
+CONDITION_COUNT = 10
 
 
 def config_exists():
@@ -28,26 +29,46 @@ def get_capture_filters():
     """
     if not config_exists():
         return []
-    
+
     try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        
+        data = read_json(CONFIG_FILE, {})
         filters = data.get("searchFilters", [])
-        result = []
-        for i, item in enumerate(filters):
-            name = item.get("name", "未命名")
-            options = item.get("options", {})
-            options_list = options.get("options", [])
-            condition_count = len(options_list)
-            result.append({
-                "id": str(i),
-                "name": name,
-                "condition_count": condition_count
-            })
-        return result
+        return [
+            {
+                "id": str(index),
+                "name": item.get("name", "未命名"),
+                "condition_count": len(item.get("options", {}).get("options", [])),
+            }
+            for index, item in enumerate(filters)
+        ]
     except Exception:
         return []
+
+
+def build_capture_filter():
+    """构造一条默认的多条件搜索配置。
+
+    Returns:
+        dict: 包含 CONDITION_COUNT 个空搜索条件的配置。
+    """
+    return {
+        "name": "多条件搜索",
+        "options": {
+            "options": [
+                {
+                    "type": "all",
+                    "payload": {
+                        "keyword": "",
+                        "caseSensitive": False,
+                        "deepSearch": False,
+                        "matchType": "contains"
+                    },
+                    "isEnabled": False
+                } for _ in range(CONDITION_COUNT)
+            ],
+            "logic": 0
+        }
+    }
 
 
 def add_capture_filter():
@@ -60,44 +81,18 @@ def add_capture_filter():
     """
     if not config_exists():
         return None
-    
+
     try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        
-        # 新增配置模板
-        new_filter = {
-            "name": "多条件搜索",
-            "options": {
-                "options": [
-                    {
-                        "type": "all",
-                        "payload": {
-                            "keyword": "",
-                            "caseSensitive": False,
-                            "deepSearch": False,
-                            "matchType": "contains"
-                        },
-                        "isEnabled": False
-                    } for _ in range(10)
-                ],
-                "logic": 0
-            }
-        }
-        
-        if "searchFilters" not in data:
-            data["searchFilters"] = []
-        
-        data["searchFilters"].append(new_filter)
-        
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        
-        new_id = str(len(data["searchFilters"]) - 1)
+        data = read_json(CONFIG_FILE, {})
+        new_filter = build_capture_filter()
+        filters = data.setdefault("searchFilters", [])
+        filters.append(new_filter)
+        write_json(CONFIG_FILE, data)
+
         return {
-            "id": new_id,
+            "id": str(len(filters) - 1),
             "name": new_filter["name"],
-            "condition_count": 10
+            "condition_count": CONDITION_COUNT
         }
     except Exception:
         return None
@@ -114,23 +109,18 @@ def delete_capture_filter(filter_id):
     """
     if not config_exists():
         return False
-    
+
     try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        
+        data = read_json(CONFIG_FILE, {})
         filters = data.get("searchFilters", [])
-        idx = int(filter_id)
-        
-        if idx < 0 or idx >= len(filters):
+        index = int(filter_id)
+
+        if index < 0 or index >= len(filters):
             return False
-        
-        filters.pop(idx)
+
+        filters.pop(index)
         data["searchFilters"] = filters
-        
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        
+        write_json(CONFIG_FILE, data)
         return True
     except Exception:
         return False

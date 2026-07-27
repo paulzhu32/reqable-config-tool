@@ -3,15 +3,19 @@
 该模块负责读取、修改重写配置文件，并根据不同重写方式生成默认规则。
 """
 
-import json
-import os
-import uuid
+from .config_store import RuleConfigStore
 
 REWRITE_TYPE_REDIRECT_URL = 0
 REWRITE_TYPE_REPLACE_REQUEST = 1
 REWRITE_TYPE_REPLACE_RESPONSE = 2
 REWRITE_TYPE_MODIFY_REQUEST = 3
 REWRITE_TYPE_MODIFY_RESPONSE = 4
+
+STORE = RuleConfigStore(
+    path_parts=("user", "0", "config", "capture_rewrite"),
+    list_key="rewrites",
+    empty_config={"rewrites": [], "isEnabled": False},
+)
 
 
 def get_config_path():
@@ -20,8 +24,7 @@ def get_config_path():
     Returns:
         str: 配置文件的绝对路径。
     """
-    appdata = os.environ.get("APPDATA", "")
-    return os.path.join(appdata, "Reqable", "user", "0", "config", "capture_rewrite")
+    return STORE.get_config_path()
 
 
 def config_exists():
@@ -30,41 +33,7 @@ def config_exists():
     Returns:
         bool: 存在返回 True，否则返回 False。
     """
-    return os.path.exists(get_config_path())
-
-
-def read_rewrite_config():
-    """读取重写配置文件。
-
-    Returns:
-        dict: 配置内容。
-    """
-    config_path = get_config_path()
-
-    if not os.path.exists(config_path):
-        return {"rewrites": [], "isEnabled": False}
-
-    with open(config_path, "r", encoding="utf-8") as file:
-        return json.load(file)
-
-
-def write_rewrite_config(config):
-    """写入重写配置文件。
-
-    Args:
-        config (dict): 配置内容。
-
-    Returns:
-        None: 无返回值。
-    """
-    config_path = get_config_path()
-    config_dir = os.path.dirname(config_path)
-
-    if not os.path.exists(config_dir):
-        os.makedirs(config_dir)
-
-    with open(config_path, "w", encoding="utf-8") as file:
-        json.dump(config, file, indent=2, ensure_ascii=False)
+    return STORE.config_exists()
 
 
 def get_rewrites():
@@ -73,8 +42,7 @@ def get_rewrites():
     Returns:
         list: rewrites 列表。
     """
-    config = read_rewrite_config()
-    return config.get("rewrites", [])
+    return STORE.get_rules()
 
 
 def get_rewrite_name(rewrite_type):
@@ -226,7 +194,6 @@ def build_rewrite_rule(rewrite_type):
         dict: 默认规则配置。
     """
     return {
-        "id": str(uuid.uuid4()),
         "name": get_rewrite_name(rewrite_type),
         "method": "",
         "url": "https://baidu.com",
@@ -245,13 +212,8 @@ def add_rewrite(rewrite_type=REWRITE_TYPE_REDIRECT_URL):
     Returns:
         dict: 新增的规则。
     """
-    config = read_rewrite_config()
     normalized_type = normalize_rewrite_type(rewrite_type)
-    new_rule = build_rewrite_rule(normalized_type)
-
-    config.setdefault("rewrites", []).append(new_rule)
-    write_rewrite_config(config)
-    return new_rule
+    return STORE.add_rule(build_rewrite_rule(normalized_type))
 
 
 def delete_rewrite(rule_id):
@@ -263,13 +225,4 @@ def delete_rewrite(rule_id):
     Returns:
         bool: 删除成功返回 True，未找到返回 False。
     """
-    config = read_rewrite_config()
-    rewrites = config.get("rewrites", [])
-
-    for index, rule in enumerate(rewrites):
-        if rule.get("id") == rule_id:
-            rewrites.pop(index)
-            write_rewrite_config(config)
-            return True
-
-    return False
+    return STORE.delete_rule(rule_id)
