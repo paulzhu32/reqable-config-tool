@@ -81,12 +81,17 @@ def add_proxying(name, domains, mode=0, silent=False):
     """
     config = read_ssl_proxy_config()
 
+    if isinstance(domains, str):
+        domains = [domains]
+    elif not isinstance(domains, (list, tuple)):
+        domains = []
+
     new_rule = {
         "id": str(uuid.uuid4()),
-        "name": name,
-        "domains": domains,
-        "mode": mode,
-        "silent": silent,
+        "name": str(name or ""),
+        "domains": [str(domain) for domain in domains if str(domain).strip()],
+        "mode": 1 if mode == 1 else 0,
+        "silent": bool(silent),
     }
 
     config.setdefault("proxyings", []).append(new_rule)
